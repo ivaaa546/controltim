@@ -1,0 +1,34 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1795800671343,
+      "tag": "0000_tablas_iniciales",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1795800671730,
+      "tag": "0001_proteger_historial",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1795801025926,
+      "tag": "0002_usuarios",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1795802423216,
+      "tag": "0003_numero_y_vendedor",
+      "breakpoints": true
+    }
+  ]
+}

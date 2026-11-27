@@ -1,0 +1,69 @@
+import { z } from "zod";
+import { aCentavos, aMilesimas } from "../../../shared/decimal";
+import { calcularTotal, crearVenta, ReglaDeVenta } from "../domain/venta";
+import type { UnidadDeTrabajo, VentaRegistrada } from "./puertos";
+
+const dinero = z.string().regex(/^\d{1,10}(\.\d{1,2})?$/, "Monto no válido");
+const cantidad = z.string().regex(/^\d{1,9}(\.\d{1,3})?$/, "Cantidad no válida");
+
+export const nuevaVenta = z.object({
+  claveIdempotencia: z.uuid(),
+  clienteId: z.uuid().nullish(),
+  /** Total que vio quien vende. Si el catálogo cambió, la venta se rechaza. */
+  totalEsperado: dinero.optional(),
+  items: z.array(z.object({ productoId: z.uuid(), cantidad })).min(1).max(200),
+  pagos: z.array(
+    z.object({ metodo: z.enum(["efectivo", "tarjeta", "transferencia"]), monto: dinero }),
+  ),
+});
+
+export type NuevaVenta = z.input<typeof nuevaVenta>;
+
+export async function registrarVenta(
+  entrada: NuevaVenta,
+  unidadDeTrabajo: UnidadDeTrabajo,
+): Promise<VentaRegistrada> {
+  const datos = nuevaVenta.parse(entrada);
+
+  // Una fila por producto, para validar las existencias contra la cantidad total.
+  const pedido = new Map<string, number>();
+  for (const item of datos.items) {
+    pedido.set(item.productoId, (pedido.get(item.productoId) ?? 0) + aMilesimas(item.cantidad));
+  }
+
+  return unidadDeTrabajo(async (repos) => {
+    // Primero el bloqueo: así dos reintentos simultáneos no registran la venta dos veces.
+    const productos = await repos.bloquearProductos([...pedido.keys()]);
+
+    const anterior = await repos.buscarVentaPorClave(datos.claveIdempotencia);
+    if (anterior) return anterior;
+
+    const porId = new Map(productos.map((producto) => [producto.id, producto]));
+    const items = [...pedido].map(([productoId, solicitado]) => {
+      const producto = porId.get(productoId);
+      if (!producto) throw new ReglaDeVenta("Producto no disponible");
+      if (solicitado > producto.existencias) {
+        throw new ReglaDeVenta(`No hay existencias suficientes de ${producto.nombre}`);
+      }
+      // El precio sale del catálogo, nunca de lo que envíe el navegador.
+      return {
+        productoId,
+        cantidad: solicitado,
+        precioUnitario: producto.precio,
+        costoUnitario: producto.costo,
+      };
+    });
+
+    if (datos.totalEsperado && aCentavos(datos.totalEsperado) !== calcularTotal(items)) {
+      throw new ReglaDeVenta("Cambió algún precio. Quita los productos y agrégalos de nuevo.");
+    }
+
+    const venta = crearVenta({
+      items,
+      pagos: datos.pagos.map((p) => ({ metodo: p.metodo, monto: aCentavos(p.monto) })),
+      clienteId: datos.clienteId,
+    });
+
+    return repos.guardarVenta(venta, datos.claveIdempotencia);
+  });
+}

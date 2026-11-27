@@ -1,0 +1,89 @@
+import "server-only";
+import { randomUUID } from "node:crypto";
+import { and, asc, eq } from "drizzle-orm";
+import { db } from "../../../shared/db/client";
+import { conNegocio } from "../../../shared/db/negocio";
+import { negocios } from "../../negocios/infrastructure/schema";
+import type { Cuentas, Membresias } from "../application/altas";
+import { ReglaDeUsuario } from "../domain/errores";
+import { auth } from "./auth";
+import { miembros, session, user } from "./schema";
+
+const buscarPorCorreo = async (correo: string) => {
+  const [fila] = await db().select({ id: user.id }).from(user).where(eq(user.email, correo));
+  return fila;
+};
+
+export const cuentas: Cuentas = {
+  async crear({ nombre, correo, clave }) {
+    if (await buscarPorCorreo(correo)) {
+      throw new ReglaDeUsuario("Ese correo ya está registrado");
+    }
+    const { user: creado } = await auth().api.signUpEmail({
+      body: { name: nombre, email: correo, password: clave },
+    });
+    // Ante un correo repetido, Better Auth responde con un usuario ficticio: se confirma el id.
+    if ((await buscarPorCorreo(correo))?.id !== creado.id) {
+      throw new ReglaDeUsuario("Ese correo ya está registrado");
+    }
+    return creado.id;
+  },
+
+  async eliminar(usuarioId) {
+    await db().delete(user).where(eq(user.id, usuarioId));
+  },
+};
+
+export const membresias: Membresias = {
+  async crearNegocioConAdmin(nombre, usuarioId) {
+    const negocioId = randomUUID();
+    await conNegocio(negocioId, async (tx) => {
+      await tx.insert(negocios).values({ id: negocioId, nombre });
+      await tx.insert(miembros).values({ negocioId, usuarioId, rol: "admin" });
+    });
+  },
+
+  async agregarVendedor(negocioId, usuarioId) {
+    await conNegocio(negocioId, (tx) =>
+      tx.insert(miembros).values({ negocioId, usuarioId, rol: "vendedor" }),
+    );
+  },
+};
+
+export function listarMiembros(negocioId: string) {
+  return conNegocio(negocioId, (tx) =>
+    tx
+      .select({
+        id: miembros.id,
+        nombre: user.name,
+        correo: user.email,
+        rol: miembros.rol,
+        activo: miembros.activo,
+      })
+      .from(miembros)
+      .innerJoin(user, eq(user.id, miembros.usuarioId))
+      // RLS también limita las filas; el filtro lo hace explícito.
+      .where(eq(miembros.negocioId, negocioId))
+      .orderBy(asc(miembros.creadoEn)),
+  );
+}
+
+/** Activa o desactiva a un vendedor del negocio. Al desactivarlo se cierran sus sesiones. */
+export function cambiarEstadoDeVendedor(negocioId: string, miembroId: string, activo: boolean) {
+  return conNegocio(negocioId, async (tx) => {
+    const [cambiado] = await tx
+      .update(miembros)
+      .set({ activo })
+      .where(
+        and(
+          eq(miembros.negocioId, negocioId),
+          eq(miembros.id, miembroId),
+          eq(miembros.rol, "vendedor"),
+        ),
+      )
+      .returning({ usuarioId: miembros.usuarioId });
+
+    if (!cambiado) throw new ReglaDeUsuario("No se encontró al vendedor");
+    if (!activo) await tx.delete(session).where(eq(session.userId, cambiado.usuarioId));
+  });
+}

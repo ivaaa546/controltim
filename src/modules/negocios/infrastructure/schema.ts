@@ -1,0 +1,19 @@
+import { integer, pgTable, text, uuid } from "drizzle-orm/pg-core";
+import { aislarPorNegocio, creadoEn, id } from "../../../shared/db/columnas";
+
+export const negocios = pgTable(
+  "negocios",
+  {
+    id: id(),
+    nombre: text().notNull(),
+    /** Número de la última venta: cada negocio lleva su propia numeración. */
+    ultimaVenta: integer("ultima_venta").notNull().default(0),
+    creadoEn: creadoEn(),
+  },
+  () => [aislarPorNegocio("id")],
+);
+
+export const negocioId = () =>
+  uuid("negocio_id")
+    .notNull()
+    .references(() => negocios.id);
