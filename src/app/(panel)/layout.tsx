@@ -27,6 +27,9 @@ async function Encabezado() {
         <Link href="/ventas" className="py-2 underline-offset-4 hover:underline">
           Ventas
         </Link>
+        <Link href="/caja" className="py-2 underline-offset-4 hover:underline">
+          Caja
+        </Link>
         <Link href="/productos" className="py-2 underline-offset-4 hover:underline">
           Productos
         </Link>

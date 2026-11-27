@@ -2,6 +2,7 @@ import "server-only";
 import { and, eq, isNotNull, sql } from "drizzle-orm";
 import { conNegocio } from "../../../shared/db/negocio";
 import { aCentavos, deCentavos } from "../../../shared/decimal";
+import { bloquearTurnoAbierto } from "../../caja/infrastructure/turno";
 import type { UnidadDeCobro } from "../application/puertos";
 import { sumarVigentes } from "../domain/cuenta";
 import { bloquearVentaConCobros, suAnulacion } from "./cobros";
@@ -29,6 +30,10 @@ export function unidadDeCobro(negocioId: string, miembroId: string): UnidadDeCob
             .leftJoin(anulacionesDePago, suAnulacion)
             .where(and(eq(pagos.negocioId, negocioId), eq(pagos.claveIdempotencia, clave)));
           return fila ? { ...fila, monto: aCentavos(fila.monto) } : null;
+        },
+
+        async bloquearCaja() {
+          return (await bloquearTurnoAbierto(tx, negocioId))?.id ?? null;
         },
 
         async guardarAbono({ monto, ...abono }) {

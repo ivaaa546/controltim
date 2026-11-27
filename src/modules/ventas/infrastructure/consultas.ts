@@ -86,6 +86,7 @@ export function obtenerVenta(quien: Quien, ventaId: string) {
         monto: pagos.monto,
         creadoEn: pagos.creadoEn,
         claveIdempotencia: pagos.claveIdempotencia,
+        turnoId: pagos.turnoId,
         anuladoEn: anulacionesDePago.creadoEn,
         anuladoPor: usuarioAnulador.name,
         motivoAnulacion: anulacionesDePago.motivo,
@@ -99,6 +100,7 @@ export function obtenerVenta(quien: Quien, ventaId: string) {
       .orderBy(asc(pagos.creadoEn), asc(pagos.id));
 
     const montos = cobros.map((c) => ({
+      metodo: c.metodo,
       monto: aCentavos(c.monto),
       anulado: c.anuladoEn !== null,
       porVenta: c.porVenta === true,
@@ -117,6 +119,8 @@ export function obtenerVenta(quien: Quien, ventaId: string) {
       saldo: deCentavos(saldo),
       /** Lo cobrado que sigue vigente: lo que habría que devolver al anular la venta. */
       cobrado: deCentavos(pagado),
+      /** La parte en efectivo: lo que saldría de la caja. */
+      efectivo: deCentavos(sumarVigentes(montos.filter((c) => c.metodo === "efectivo"))),
       /** Lo que se anuló junto con la venta. */
       devuelto: deCentavos(devuelto),
     };

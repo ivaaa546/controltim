@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { unstable_rethrow } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { aMilesimas, deCentavos } from "../../../shared/decimal";
 import { Aviso, Boton } from "../../../shared/ui/formulario";
 import { SelectorDeCliente, type ClienteElegido } from "../../clientes/ui/selector-de-cliente";
@@ -23,9 +23,9 @@ import {
   type Linea,
   type ProductoEnVenta,
 } from "./carrito";
-import { nuevaClave } from "./clave";
+import { nuevaClave } from "../../../shared/ui/clave";
 import { nombreDeMetodo } from "./metodos";
-import { Opciones } from "./opciones";
+import { Opciones } from "../../../shared/ui/opciones";
 
 const opcionesDeCobro: Record<Cobrar, string> = {
   todo: "Todo",
@@ -93,6 +93,9 @@ export function PuntoDeVenta() {
   useEffect(() => {
     if (!vendida && window.matchMedia("(min-width: 768px)").matches) buscador.current?.focus();
   }, [vendida]);
+
+  // La venta se conserva al navegar, pero un error viejo (la caja cerrada) ya puede no valer.
+  useLayoutEffect(() => () => setError(null), []);
 
   const bloqueado = cobrando || incierto;
   const total = totalDelCarrito(lineas);

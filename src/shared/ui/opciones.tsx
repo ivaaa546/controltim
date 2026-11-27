@@ -3,12 +3,13 @@
 type Props<T extends string> = {
   etiqueta: string;
   opciones: Record<T, string>;
-  valor: T;
+  /** `null`: aún no se ha elegido. */
+  valor: T | null;
   onElegir: (valor: T) => void;
   disabled: boolean;
 };
 
-/** Tres opciones en fila. Son botones: React no los reinicia como a los radios. */
+/** Dos o tres opciones en fila. Son botones: React no los reinicia como a los radios. */
 export function Opciones<T extends string>({
   etiqueta,
   opciones,
@@ -17,7 +18,11 @@ export function Opciones<T extends string>({
   disabled,
 }: Props<T>) {
   return (
-    <div role="group" aria-label={etiqueta} className="grid grid-cols-3 gap-2">
+    <div
+      role="group"
+      aria-label={etiqueta}
+      className={`grid gap-2 ${Object.keys(opciones).length === 2 ? "grid-cols-2" : "grid-cols-3"}`}
+    >
       {(Object.entries(opciones) as [T, string][]).map(([opcion, nombre]) => (
         <button
           key={opcion}

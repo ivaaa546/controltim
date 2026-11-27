@@ -3,6 +3,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { z } from "zod";
+import { turnoAbierto } from "@/modules/caja/infrastructure/consultas";
+import { AvisoDeCajaCerrada } from "@/modules/caja/ui/aviso-cerrada";
 import { verCantidad } from "@/modules/inventario/ui/formato";
 import { exigirMiembro } from "@/modules/usuarios/infrastructure/sesion";
 import { obtenerVenta } from "@/modules/ventas/infrastructure/consultas";
@@ -19,7 +21,10 @@ async function Comprobante({ params }: Pick<PageProps<"/ventas/[id]">, "params">
   const id = z.uuid().safeParse((await params).id);
   if (!id.success) notFound();
 
-  const venta = await obtenerVenta(quien, id.data);
+  const [venta, caja] = await Promise.all([
+    obtenerVenta(quien, id.data),
+    turnoAbierto(quien.negocioId),
+  ]);
   if (!venta) notFound();
 
   const anulada = venta.estado === "anulada";
@@ -111,7 +116,15 @@ async function Comprobante({ params }: Pick<PageProps<"/ventas/[id]">, "params">
             )}
             {puedeAnular && p.esAbono && !p.anuladoEn && (
               <dd className="flex w-full flex-col items-end py-1 print:hidden">
-                <AnularAbono ventaId={venta.id} abonoId={p.id} monto={p.monto} />
+                <AnularAbono
+                  ventaId={venta.id}
+                  abonoId={p.id}
+                  monto={p.monto}
+                  // El efectivo de este mismo turno se descuenta solo.
+                  preguntaEfectivo={
+                    p.metodo === "efectivo" && (caja === null || p.turnoId !== caja.id)
+                  }
+                />
               </dd>
             )}
           </div>
@@ -132,6 +145,7 @@ async function Comprobante({ params }: Pick<PageProps<"/ventas/[id]">, "params">
 
       <p className="text-center text-xs opacity-70">Este comprobante no es una factura.</p>
 
+      {conSaldo && venta.saldo !== "0.00" && !caja && <AvisoDeCajaCerrada />}
       {conSaldo && <FormularioAbono key={venta.id} ventaId={venta.id} saldo={venta.saldo} />}
 
       <AccionesDeComprobante texto={texto} />
@@ -140,7 +154,12 @@ async function Comprobante({ params }: Pick<PageProps<"/ventas/[id]">, "params">
       </Link>
       {puedeAnular && (
         <div className="flex flex-col border-t border-foreground/15 pt-4 print:hidden">
-          <AnularVenta key={venta.id} ventaId={venta.id} devolucion={venta.cobrado} />
+          <AnularVenta
+            key={venta.id}
+            ventaId={venta.id}
+            devolucion={venta.cobrado}
+            efectivo={venta.efectivo}
+          />
         </div>
       )}
     </article>

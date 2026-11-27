@@ -1,6 +1,7 @@
 import { z } from "zod";
-import { aCentavos } from "../../../shared/decimal";
-import { calcularDevolucion, saldoSinAbono } from "../domain/anulacion";
+import { aCentavos, deCentavos } from "../../../shared/decimal";
+import { alcanzaElEfectivo } from "../../caja/domain/caja";
+import { calcularDevolucion, saldoSinAbono, saleDeLaCaja } from "../domain/anulacion";
 import { calcularSaldo, sumarVigentes } from "../domain/cuenta";
 import { ReglaDeVenta } from "../domain/venta";
 import type { UnidadDeAnulacion } from "./puertos";
@@ -18,10 +19,27 @@ export const anulacionDeVenta = z.object({
   devolucionEsperada: z.string().regex(/^\d{1,10}(\.\d{1,2})?$/, "Monto no válido"),
 });
 
-export const anulacionDeAbono = z.object({ ventaId: z.uuid(), abonoId: z.uuid(), motivo });
+export const anulacionDeAbono = z.object({
+  ventaId: z.uuid(),
+  abonoId: z.uuid(),
+  motivo,
+  /** Solo cuenta si el abono es en efectivo y de un turno que ya no está abierto. */
+  entregaEfectivo: z.boolean().optional(),
+});
 
 export type AnulacionDeVenta = z.input<typeof anulacionDeVenta>;
 export type AnulacionDeAbono = z.input<typeof anulacionDeAbono>;
+
+/** El turno del que sale `monto`, comprobando que esté abierto y que alcance. */
+function sacarDeLaCaja(caja: { id: string; efectivo: number } | null, monto: number): string {
+  if (!caja) throw new ReglaDeVenta("La caja está cerrada. Ábrela para devolver el efectivo.");
+  if (!alcanzaElEfectivo(caja.efectivo, monto)) {
+    throw new ReglaDeVenta(
+      `No hay ${deCentavos(monto)} en efectivo en la caja. Registra antes una entrada.`,
+    );
+  }
+  return caja.id;
+}
 
 /**
  * Anula la venta, devuelve sus existencias y anula sus cobros. Reintentar sobre
@@ -44,8 +62,19 @@ export async function anularVenta(
       throw new ReglaDeVenta("Cambiaron los cobros de la venta. Revisa cuánto hay que devolver.");
     }
 
+    const turnoId =
+      devolucion.efectivo > 0
+        ? sacarDeLaCaja(await repos.bloquearCaja(), devolucion.efectivo)
+        : null;
+
     await repos.marcarAnulada(datos.ventaId, datos.motivo);
-    await repos.anularCobros(devolucion.cobroIds, { motivo: datos.motivo, porVenta: true });
+    await repos.anularCobros(
+      devolucion.cobros.map(({ id, metodo }) => ({
+        id,
+        turnoId: metodo === "efectivo" ? turnoId : null,
+      })),
+      { motivo: datos.motivo, porVenta: true },
+    );
     await repos.devolverExistencias(datos.ventaId, `Venta #${venta.numero}: ${datos.motivo}`);
   });
 }
@@ -71,7 +100,15 @@ export async function anularAbono(
     if (abono.anulado) return { saldo: calcularSaldo(cuenta) };
 
     const saldo = saldoSinAbono(cuenta, abono);
-    await repos.anularCobros([abono.id], { motivo: datos.motivo, porVenta: false });
+    const caja = abono.metodo === "efectivo" ? await repos.bloquearCaja() : null;
+    const turnoId = saleDeLaCaja(abono, caja?.id ?? null, datos.entregaEfectivo)
+      ? sacarDeLaCaja(caja, abono.monto)
+      : null;
+
+    await repos.anularCobros([{ id: abono.id, turnoId }], {
+      motivo: datos.motivo,
+      porVenta: false,
+    });
     return { saldo };
   });
 }

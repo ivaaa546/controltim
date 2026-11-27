@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { aCentavos, aMilesimas } from "../../../shared/decimal";
-import { calcularTotal, crearVenta, ReglaDeVenta } from "../domain/venta";
+import { CAJA_CERRADA, calcularTotal, crearVenta, ReglaDeVenta } from "../domain/venta";
 import type { UnidadDeTrabajo, VentaRegistrada } from "./puertos";
 
 const dinero = z.string().regex(/^\d{1,10}(\.\d{1,2})?$/, "Monto no válido");
@@ -31,12 +31,17 @@ export async function registrarVenta(
     pedido.set(item.productoId, (pedido.get(item.productoId) ?? 0) + aMilesimas(item.cantidad));
   }
 
+  const cobraEfectivo = datos.pagos.some((pago) => pago.metodo === "efectivo");
+
   return unidadDeTrabajo(async (repos) => {
-    // Primero el bloqueo: así dos reintentos simultáneos no registran la venta dos veces.
+    // Primero los bloqueos: así dos reintentos simultáneos no registran la venta dos veces.
+    const caja = cobraEfectivo ? await repos.bloquearCaja() : null;
     const productos = await repos.bloquearProductos([...pedido.keys()]);
 
     const anterior = await repos.buscarVentaPorClave(datos.claveIdempotencia);
     if (anterior) return anterior;
+
+    if (cobraEfectivo && !caja) throw new ReglaDeVenta(CAJA_CERRADA);
 
     if (datos.clienteId && !(await repos.existeCliente(datos.clienteId))) {
       throw new ReglaDeVenta("No se encontró el cliente");
@@ -68,6 +73,6 @@ export async function registrarVenta(
       clienteId: datos.clienteId,
     });
 
-    return repos.guardarVenta(venta, datos.claveIdempotencia);
+    return repos.guardarVenta(venta, datos.claveIdempotencia, caja);
   });
 }

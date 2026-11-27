@@ -13,6 +13,7 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 import { aislarPorNegocio, cantidad, creadoEn, dinero, id } from "../../../shared/db/columnas";
+import { turnosDeCaja } from "../../caja/infrastructure/schema";
 import { clientes } from "../../clientes/infrastructure/schema";
 import { productos } from "../../inventario/infrastructure/schema";
 import { negocioId } from "../../negocios/infrastructure/schema";
@@ -104,6 +105,8 @@ export const pagos = pgTable(
     monto: dinero("monto").notNull(),
     /** Quién recibió el dinero. Vacío en los pagos anteriores a este dato. */
     miembroId: uuid("miembro_id"),
+    /** Turno de caja que recibió el efectivo. Vacío en los pagos anteriores a la caja. */
+    turnoId: uuid("turno_id"),
     /** Solo en abonos: evita registrar dos veces el mismo al reintentar. */
     claveIdempotencia: uuid("clave_idempotencia"),
     creadoEn: creadoEn(),
@@ -120,7 +123,13 @@ export const pagos = pgTable(
       columns: [t.negocioId, t.miembroId],
       foreignColumns: [miembros.negocioId, miembros.id],
     }),
+    foreignKey({
+      columns: [t.negocioId, t.turnoId],
+      foreignColumns: [turnosDeCaja.negocioId, turnosDeCaja.id],
+    }),
+    index().on(t.negocioId, t.turnoId),
     check("pagos_monto_positivo", sql`${t.monto} > 0`),
+    check("pagos_turno_solo_efectivo", sql`${t.turnoId} is null or ${t.metodo} = 'efectivo'`),
     aislarPorNegocio(),
   ],
 );
@@ -138,6 +147,8 @@ export const anulacionesDePago = pgTable(
     /** Quién anuló. */
     miembroId: uuid("miembro_id").notNull(),
     motivo: text().notNull(),
+    /** Turno de caja del que salió el efectivo. Vacío si no salió dinero de la caja. */
+    turnoId: uuid("turno_id"),
     /** `true` si se anuló junto con toda la venta. */
     porVenta: boolean("por_venta").notNull(),
     creadoEn: creadoEn(),
@@ -145,6 +156,11 @@ export const anulacionesDePago = pgTable(
   (t) => [
     // Un pago se anula una sola vez.
     unique().on(t.negocioId, t.pagoId),
+    index().on(t.negocioId, t.turnoId),
+    foreignKey({
+      columns: [t.negocioId, t.turnoId],
+      foreignColumns: [turnosDeCaja.negocioId, turnosDeCaja.id],
+    }),
     foreignKey({
       columns: [t.negocioId, t.pagoId],
       foreignColumns: [pagos.negocioId, pagos.id],

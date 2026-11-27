@@ -1,19 +1,15 @@
 import { z } from "zod";
 import { aCentavos } from "../../../shared/decimal";
+import { montoEscrito } from "../../../shared/monto";
 import { aplicarAbono, calcularSaldo } from "../domain/cuenta";
-import { ReglaDeVenta } from "../domain/venta";
+import { CAJA_CERRADA, ReglaDeVenta } from "../domain/venta";
 import type { UnidadDeCobro } from "./puertos";
 
 export const nuevoAbono = z.object({
   claveIdempotencia: z.uuid(),
   ventaId: z.uuid(),
   metodo: z.enum(["efectivo", "tarjeta", "transferencia"]),
-  /** Acepta coma decimal, habitual al escribir en el celular. */
-  monto: z
-    .string()
-    .trim()
-    .transform((texto) => texto.replace(",", "."))
-    .pipe(z.string().regex(/^\d{1,10}(\.\d{1,2})?$/, "Escribe un monto con hasta 2 decimales")),
+  monto: montoEscrito,
 });
 
 export type NuevoAbono = z.input<typeof nuevoAbono>;
@@ -52,7 +48,11 @@ export async function registrarAbono(
     }
 
     const saldo = aplicarAbono(venta, monto);
+    const turnoId = datos.metodo === "efectivo" ? await repos.bloquearCaja() : null;
+    if (datos.metodo === "efectivo" && !turnoId) throw new ReglaDeVenta(CAJA_CERRADA);
+
     await repos.guardarAbono({
+      turnoId,
       ventaId: datos.ventaId,
       metodo: datos.metodo,
       monto,

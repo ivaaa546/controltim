@@ -36,8 +36,8 @@ Abre http://localhost:3000/registro y crea tu negocio.
 
 | Rol | Puede |
 |---|---|
-| Administrador | Quien registra el negocio. Gestiona vendedores, productos y existencias; edita clientes, cobra cualquier venta y anula ventas y abonos |
-| Vendedor | Vende, crea clientes y cobra abonos de sus ventas. Consulta productos, precios y existencias. No anula, no ve costos ni modifica productos, existencias o datos de clientes |
+| Administrador | Quien registra el negocio. Gestiona vendedores, productos y existencias; edita clientes, cobra cualquier venta, anula ventas y abonos y revisa los cierres de caja |
+| Vendedor | Vende, crea clientes y cobra abonos de sus ventas. Abre, usa y cierra la caja. Consulta productos, precios y existencias. No anula, no ve costos ni modifica productos, existencias o datos de clientes |
 
 ## Inventario
 
@@ -63,12 +63,24 @@ El registro de negocios está abierto a cualquiera y no verifica el correo.
 - **Por cobrar:** quién debe, cuánto y desde la venta pendiente más antigua. El vendedor ve lo de sus ventas.
 - **Abonar:** abre la venta pendiente y registra el monto. No admite más que el saldo, y reintentar tras un fallo de conexión no lo duplica.
 
+## Caja
+
+Una sola caja por negocio, por turnos.
+
+- **Abrir:** se indica el efectivo con el que empieza. Con la caja cerrada no se cobra en efectivo; tarjeta, transferencia y crédito siguen funcionando.
+- **Entradas y salidas:** gastos, retiros o cambio, siempre con motivo. No puede salir más efectivo del que hay. No se editan: un error se corrige con el movimiento contrario.
+- **Cerrar:** se cuenta el efectivo y queda guardado junto con lo que debía haber. No se puede reabrir.
+- El vendedor cuenta sin ver cuánto debería haber. El total esperado, las diferencias y los turnos anteriores los ve el administrador.
+- Debe haber: fondo + ventas y abonos en efectivo − devoluciones + entradas − salidas.
+- Los pagos anteriores a la caja no pertenecen a ningún turno.
+
 ## Anulaciones
 
 Solo el administrador, desde el comprobante y siempre con un motivo. No se pueden deshacer.
 
 - **Anular venta:** los productos vuelven al inventario y se anulan todos sus cobros: ese dinero se devuelve al cliente. El comprobante muestra cuánto, quién la anuló, cuándo y por qué.
 - **Anular abono:** su monto vuelve a deberse. El dinero recibido al vender no es un abono: se devuelve anulando la venta.
+- **Efectivo:** lo que se devuelve sale de la caja abierta, que debe tener suficiente. Un abono cobrado en el turno abierto se descuenta solo; si es de antes, se pregunta si se entrega el dinero.
 - Nada se borra ni se modifica: cada pago anulado gana un registro en `anulaciones_de_pago` con su propia fecha. La venta anulada guarda quién, cuándo y el motivo.
 - Reintentar no duplica. Si entra un abono mientras se anula una venta, se pide revisar el monto a devolver.
 
@@ -104,6 +116,7 @@ Las dependencias apuntan hacia el dominio. Una carpeta se crea cuando tiene cont
 - Dinero y cantidades se calculan como enteros (`src/shared/decimal.ts`).
 - Ventas, pagos, anulaciones y movimientos no se borran: la base de datos lo impide.
 - Un pago cuenta solo si no tiene anulación: todo cálculo sobre pagos debe excluir los anulados (`ventas/infrastructure/cobros.ts`).
+- Todo lo que mueve efectivo guarda su `turno_id` y bloquea antes el turno (`caja/infrastructure/turno.ts`). Orden de bloqueos: venta, caja, productos.
 - Revisa el SQL generado: `drizzle-kit` puede crear una clave foránea antes de la restricción única que necesita.
 - La aplicación usa `app_ventas`; solo las migraciones usan `ventas_admin`.
 
@@ -113,5 +126,5 @@ Las dependencias apuntan hacia el dominio. Una carpeta se crea cuando tiene cont
 - Verificación del correo y límite de intentos en el registro
 - Descuentos y pago combinado
 - Importar productos desde Excel y escanear con la cámara
-- Caja y reportes
+- Reportes
 - Instalación como aplicación (PWA)

@@ -6,9 +6,9 @@ import { deCentavos } from "../../../shared/decimal";
 import { Aviso, Boton } from "../../../shared/ui/formulario";
 import type { MetodoPago } from "../domain/venta";
 import { accionAbonar } from "./acciones";
-import { nuevaClave } from "./clave";
+import { nuevaClave } from "../../../shared/ui/clave";
 import { nombreDeMetodo } from "./metodos";
-import { Opciones } from "./opciones";
+import { Opciones } from "../../../shared/ui/opciones";
 
 export function FormularioAbono({ ventaId, saldo }: { ventaId: string; saldo: string }) {
   const router = useRouter();
@@ -24,7 +24,13 @@ export function FormularioAbono({ ventaId, saldo }: { ventaId: string; saldo: st
   const clave = useRef<string | null>(null);
 
   // La página se conserva al navegar: el aviso de éxito no debe reaparecer al volver.
-  useLayoutEffect(() => () => setRegistrado(null), []);
+  useLayoutEffect(
+    () => () => {
+      setRegistrado(null);
+      setError(null);
+    },
+    [],
+  );
 
   const bloqueado = enviando || incierto;
 

@@ -4,6 +4,8 @@ export class ReglaDeVenta extends Error {
   override name = "ReglaDeVenta";
 }
 
+export const CAJA_CERRADA = "La caja está cerrada. Ábrela para cobrar en efectivo.";
+
 export type MetodoPago = "efectivo" | "tarjeta" | "transferencia";
 
 export type Item = {

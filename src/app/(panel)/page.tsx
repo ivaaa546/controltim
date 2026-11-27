@@ -8,7 +8,7 @@ const modulos = [
   { nombre: "Productos e inventario", ruta: "/productos" },
   { nombre: "Clientes", ruta: "/clientes" },
   { nombre: "Por cobrar", ruta: "/cobros" },
-  { nombre: "Caja" },
+  { nombre: "Caja", ruta: "/caja" },
   { nombre: "Reportes" },
 ];
 

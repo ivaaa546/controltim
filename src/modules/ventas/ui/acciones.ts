@@ -35,12 +35,16 @@ export async function accionCobrar(entrada: NuevaVenta): Promise<Cobro> {
     venta = await registrarVenta(entrada, unidadDeTrabajoVentas(negocioId, miembroId));
   } catch (error) {
     if (error instanceof z.ZodError) return { error: error.issues[0].message };
-    if (error instanceof ReglaDeVenta) return { error: error.message };
+    if (error instanceof ReglaDeVenta) {
+      // La caja o las existencias en pantalla pueden estar atrasadas.
+      actualizar("/ventas");
+      return { error: error.message };
+    }
     console.error(error);
     return { error: "No se pudo confirmar el cobro.", incierto: true };
   }
 
-  actualizar("/ventas", "/productos", "/clientes", "/cobros");
+  actualizar("/ventas", "/productos", "/clientes", "/cobros", "/caja");
   return { venta };
 }
 
@@ -70,7 +74,7 @@ export async function accionAbonar(entrada: NuevoAbono): Promise<Abono> {
     return { error: "No se pudo confirmar el abono.", incierto: true };
   }
 
-  actualizar("/ventas", "/clientes", "/cobros");
+  actualizar("/ventas", "/clientes", "/cobros", "/caja");
   return abono;
 }
 
@@ -78,7 +82,7 @@ export async function accionAbonar(entrada: NuevoAbono): Promise<Abono> {
 export type Anulacion = { error?: string };
 
 async function anulando(trabajo: () => Promise<unknown>): Promise<Anulacion> {
-  const rutas = ["/ventas", "/productos", "/clientes", "/cobros"];
+  const rutas = ["/ventas", "/productos", "/clientes", "/cobros", "/caja"];
   try {
     await trabajo();
   } catch (error) {

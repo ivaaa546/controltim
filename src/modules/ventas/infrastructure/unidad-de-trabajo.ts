@@ -7,6 +7,7 @@ import {
   deCentavos,
   deMilesimas,
 } from "../../../shared/decimal";
+import { bloquearTurnoAbierto } from "../../caja/infrastructure/turno";
 import { clientes } from "../../clientes/infrastructure/schema";
 import { movimientosInventario, productos } from "../../inventario/infrastructure/schema";
 import { negocios } from "../../negocios/infrastructure/schema";
@@ -18,6 +19,10 @@ export function unidadDeTrabajoVentas(negocioId: string, miembroId: string): Uni
   return (trabajo) =>
     conNegocio(negocioId, (tx) =>
       trabajo({
+        async bloquearCaja() {
+          return (await bloquearTurnoAbierto(tx, negocioId))?.id ?? null;
+        },
+
         async bloquearProductos(ids) {
           // Orden fijo de bloqueo para evitar interbloqueos entre ventas simultáneas.
           const filas = await tx
@@ -63,7 +68,7 @@ export function unidadDeTrabajoVentas(negocioId: string, miembroId: string): Uni
           return Boolean(fila);
         },
 
-        async guardarVenta(venta, claveIdempotencia) {
+        async guardarVenta(venta, claveIdempotencia, turnoId) {
           // Se toma al final: bloquea la fila del negocio el menor tiempo posible.
           const [{ numero }] = await tx
             .update(negocios)
@@ -103,6 +108,7 @@ export function unidadDeTrabajoVentas(negocioId: string, miembroId: string): Uni
                 metodo: pago.metodo,
                 monto: deCentavos(pago.monto),
                 miembroId,
+                turnoId: pago.metodo === "efectivo" ? turnoId : null,
               })),
             );
           }

@@ -10,8 +10,12 @@ const OTRA_CLAVE = "0198a000-0000-7000-8000-000000000003";
 const admin: Cobrador = { miembroId: "dueño", rol: "admin" };
 
 /** Venta de 25.00 vendida por "ana", con 10.00 pagados al venderla. */
-function enMemoria(estado: EstadoDeVenta = "completada", anulados = new Set<string>()) {
-  const abonos = new Map<string, AbonoRegistrado>();
+function enMemoria(
+  estado: EstadoDeVenta = "completada",
+  anulados = new Set<string>(),
+  caja: { turno: string | null } = { turno: "turno-1" },
+) {
+  const abonos = new Map<string, AbonoRegistrado & { turnoId: string | null }>();
   const unidad: UnidadDeCobro = (trabajo) =>
     trabajo({
       bloquearVenta: async (id) =>
@@ -27,6 +31,7 @@ function enMemoria(estado: EstadoDeVenta = "completada", anulados = new Set<stri
         const abono = abonos.get(clave);
         return abono ? { ...abono, anulado: anulados.has(clave) } : null;
       },
+      bloquearCaja: async () => caja.turno,
       guardarAbono: async ({ claveIdempotencia, ...abono }) => {
         abonos.set(claveIdempotencia, abono);
       },
@@ -91,6 +96,25 @@ describe("registrarAbono", () => {
     anulados.add(CLAVE);
 
     await expect(registrarAbono(abono(), admin, unidad)).rejects.toThrow("se anuló");
+    expect(abonos.size).toBe(1);
+  });
+
+  it("no recibe efectivo con la caja cerrada, pero sí una transferencia", async () => {
+    const { unidad, abonos } = enMemoria("completada", new Set(), { turno: null });
+    await expect(registrarAbono(abono(), admin, unidad)).rejects.toThrow("caja está cerrada");
+    expect(abonos.size).toBe(0);
+
+    await registrarAbono(abono({ metodo: "transferencia" }), admin, unidad);
+    expect(abonos.get(CLAVE)).toMatchObject({ turnoId: null });
+  });
+
+  it("al reintentar responde bien aunque la caja ya se haya cerrado", async () => {
+    const caja: { turno: string | null } = { turno: "turno-1" };
+    const { unidad, abonos } = enMemoria("completada", new Set(), caja);
+    await registrarAbono(abono(), admin, unidad);
+    caja.turno = null;
+
+    await expect(registrarAbono(abono(), admin, unidad)).resolves.toEqual({ saldo: 1000 });
     expect(abonos.size).toBe(1);
   });
 

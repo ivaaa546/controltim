@@ -1,5 +1,5 @@
 /**
- * Clave de idempotencia de un cobro o un abono. `randomUUID` solo existe con
+ * Clave de idempotencia de un cobro o de un movimiento de dinero. `randomUUID` solo existe con
  * HTTPS o en localhost; en la red local se arma a mano.
  */
 export function nuevaClave() {

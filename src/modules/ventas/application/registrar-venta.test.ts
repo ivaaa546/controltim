@@ -7,19 +7,23 @@ const PRODUCTO = "0198a000-0000-7000-8000-000000000001";
 const CLIENTE = "0198a000-0000-7000-8000-000000000002";
 const CLAVE = "0198a000-0000-7000-8000-000000000003";
 
-function enMemoria() {
-  const guardadas = new Map<string, { venta: Venta; registro: VentaRegistrada }>();
+const TURNO = "turno-1";
+
+function enMemoria({ caja = TURNO as string | null } = {}) {
+  type Guardada = { venta: Venta; registro: VentaRegistrada; turnoId: string | null };
+  const guardadas = new Map<string, Guardada>();
   const unidad: UnidadDeTrabajo = (trabajo) =>
     trabajo({
+      bloquearCaja: async () => caja,
       bloquearProductos: async () => [
         { id: PRODUCTO, nombre: "Café", precio: 1250, costo: 800, existencias: 5000 },
       ],
       buscarVentaPorClave: async (clave) => guardadas.get(clave)?.registro ?? null,
       existeCliente: async (id) => id === CLIENTE,
-      guardarVenta: async (venta, clave) => {
+      guardarVenta: async (venta, clave, turnoId) => {
         const numero = guardadas.size + 1;
         const registro = { id: `venta-${numero}`, numero, total: venta.total };
-        guardadas.set(clave, { venta, registro });
+        guardadas.set(clave, { venta, registro, turnoId });
         return registro;
       },
     });
@@ -91,6 +95,28 @@ describe("registrarVenta", () => {
       "precio",
     );
     expect(guardadas.size).toBe(0);
+  });
+
+  it("deja el efectivo en el turno de caja abierto", async () => {
+    const { unidad, guardadas } = enMemoria();
+    await registrarVenta(venta(), unidad);
+    expect(guardadas.get(CLAVE)?.turnoId).toBe(TURNO);
+  });
+
+  it("no cobra en efectivo con la caja cerrada", async () => {
+    const { unidad, guardadas } = enMemoria({ caja: null });
+    await expect(registrarVenta(venta(), unidad)).rejects.toThrow("caja está cerrada");
+    expect(guardadas.size).toBe(0);
+  });
+
+  it("con la caja cerrada sí cobra con tarjeta o vende al crédito", async () => {
+    const { unidad, guardadas } = enMemoria({ caja: null });
+    await registrarVenta(venta({ pagos: [{ metodo: "tarjeta", monto: "25" }] }), unidad);
+    await registrarVenta(
+      venta({ claveIdempotencia: CLIENTE, clienteId: CLIENTE, pagos: [] }),
+      unidad,
+    );
+    expect(guardadas.size).toBe(2);
   });
 
   it("rechaza pagos mayores que el total", async () => {

@@ -35,6 +35,8 @@ export async function bloquearVentaConCobros(tx: Transaccion, negocioId: string,
     .select({
       id: pagos.id,
       monto: pagos.monto,
+      metodo: pagos.metodo,
+      turnoId: pagos.turnoId,
       // Solo los abonos llevan clave de idempotencia.
       esAbono: sql<boolean>`${isNotNull(pagos.claveIdempotencia)}`,
       anulado: sql<boolean>`${isNotNull(anulacionesDePago.id)}`,
