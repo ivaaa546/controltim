@@ -6,7 +6,8 @@ const modulos = [
   { nombre: "Vender", ruta: "/ventas/nueva" },
   { nombre: "Ventas", ruta: "/ventas" },
   { nombre: "Productos e inventario", ruta: "/productos" },
-  { nombre: "Clientes" },
+  { nombre: "Clientes", ruta: "/clientes" },
+  { nombre: "Por cobrar", ruta: "/cobros" },
   { nombre: "Caja" },
   { nombre: "Reportes" },
 ];

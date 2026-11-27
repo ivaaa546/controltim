@@ -5,3 +5,9 @@ export const verFecha = (fecha: Date) =>
     timeStyle: "short",
     timeZone: process.env.ZONA_HORARIA || undefined,
   }).format(fecha);
+
+export const verDia = (fecha: Date) =>
+  new Intl.DateTimeFormat("es", {
+    dateStyle: "short",
+    timeZone: process.env.ZONA_HORARIA || undefined,
+  }).format(fecha);

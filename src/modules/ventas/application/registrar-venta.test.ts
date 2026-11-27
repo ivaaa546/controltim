@@ -15,6 +15,7 @@ function enMemoria() {
         { id: PRODUCTO, nombre: "Café", precio: 1250, costo: 800, existencias: 5000 },
       ],
       buscarVentaPorClave: async (clave) => guardadas.get(clave)?.registro ?? null,
+      existeCliente: async (id) => id === CLIENTE,
       guardarVenta: async (venta, clave) => {
         const numero = guardadas.size + 1;
         const registro = { id: `venta-${numero}`, numero, total: venta.total };
@@ -67,6 +68,21 @@ describe("registrarVenta", () => {
       unidad,
     );
     expect(guardadas.get(CLAVE)?.venta.saldo).toBe(1500);
+  });
+
+  it("registra al crédito sin cobrar nada", async () => {
+    const { unidad, guardadas } = enMemoria();
+    await registrarVenta(venta({ clienteId: CLIENTE, pagos: [] }), unidad);
+    expect(guardadas.get(CLAVE)?.venta).toMatchObject({ clienteId: CLIENTE, saldo: 2500 });
+  });
+
+  it("rechaza un cliente de otro negocio o inexistente", async () => {
+    const { unidad, guardadas } = enMemoria();
+    const ajeno = "0198a000-0000-7000-8000-000000000009";
+    await expect(registrarVenta(venta({ clienteId: ajeno }), unidad)).rejects.toThrow(
+      "No se encontró el cliente",
+    );
+    expect(guardadas.size).toBe(0);
   });
 
   it("rechaza la venta si el precio cambió desde que se mostró", async () => {

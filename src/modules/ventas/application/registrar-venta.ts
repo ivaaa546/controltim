@@ -38,6 +38,10 @@ export async function registrarVenta(
     const anterior = await repos.buscarVentaPorClave(datos.claveIdempotencia);
     if (anterior) return anterior;
 
+    if (datos.clienteId && !(await repos.existeCliente(datos.clienteId))) {
+      throw new ReglaDeVenta("No se encontró el cliente");
+    }
+
     const porId = new Map(productos.map((producto) => [producto.id, producto]));
     const items = [...pedido].map(([productoId, solicitado]) => {
       const producto = porId.get(productoId);

@@ -5,6 +5,7 @@ import { unstable_rethrow } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { aMilesimas, deCentavos } from "../../../shared/decimal";
 import { Aviso, Boton } from "../../../shared/ui/formulario";
+import { SelectorDeCliente, type ClienteElegido } from "../../clientes/ui/selector-de-cliente";
 import { verCantidad } from "../../inventario/ui/formato";
 import type { MetodoPago } from "../domain/venta";
 import { accionCobrar } from "./acciones";
@@ -13,37 +14,32 @@ import {
   calcularCambio,
   cambiar,
   leerCantidad,
+  pagosAlVender,
   problema,
   subtotal,
   sumar,
   totalDelCarrito,
+  type Cobrar,
   type Linea,
   type ProductoEnVenta,
 } from "./carrito";
+import { nuevaClave } from "./clave";
+import { nombreDeMetodo } from "./metodos";
+import { Opciones } from "./opciones";
 
-const metodos: [MetodoPago, string][] = [
-  ["efectivo", "Efectivo"],
-  ["tarjeta", "Tarjeta"],
-  ["transferencia", "Transferencia"],
-];
+const opcionesDeCobro: Record<Cobrar, string> = {
+  todo: "Todo",
+  parte: "Una parte",
+  nada: "Nada",
+};
 
-const boton = "h-11 rounded-lg border border-foreground/25 px-3 text-sm font-medium";
+const boton = "h-11 rounded-lg border border-foreground/25 text-sm font-medium";
 
 async function buscar(texto: string, signal?: AbortSignal): Promise<ProductoEnVenta[]> {
   const respuesta = await fetch(`/api/productos?q=${encodeURIComponent(texto)}`, { signal });
   // Una sesión vencida responde con una redirección a la pantalla de ingreso.
   if (!respuesta.ok || respuesta.redirected) throw new Error("No se pudo buscar");
   return respuesta.json();
-}
-
-/** `randomUUID` solo existe con HTTPS o en localhost; en la red local se arma a mano. */
-function nuevaClave() {
-  if (crypto.randomUUID) return crypto.randomUUID();
-  const bytes = crypto.getRandomValues(new Uint8Array(16));
-  bytes[6] = (bytes[6] & 0x0f) | 0x40;
-  bytes[8] = (bytes[8] & 0x3f) | 0x80;
-  const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
-  return hex.replace(/^(.{8})(.{4})(.{4})(.{4})/, "$1-$2-$3-$4-");
 }
 
 export function PuntoDeVenta() {
@@ -56,6 +52,9 @@ export function PuntoDeVenta() {
   const [lineas, setLineas] = useState<Linea[]>([]);
   const [metodo, setMetodo] = useState<MetodoPago>("efectivo");
   const [recibido, setRecibido] = useState("");
+  const [cliente, setCliente] = useState<ClienteElegido | null>(null);
+  const [cobrarElegido, setCobrar] = useState<Cobrar>("todo");
+  const [parte, setParte] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [cobrando, setCobrando] = useState(false);
   const [incierto, setIncierto] = useState(false);
@@ -64,6 +63,8 @@ export function PuntoDeVenta() {
     numero: number;
     total: number;
     cambio: number;
+    saldo: number;
+    cliente: string | null;
   }>();
 
   // Identifica este cobro: si se reintenta, el servidor no lo registra dos veces.
@@ -95,9 +96,18 @@ export function PuntoDeVenta() {
 
   const bloqueado = cobrando || incierto;
   const total = totalDelCarrito(lineas);
-  const cambio = metodo === "efectivo" ? calcularCambio(total, recibido) : 0;
+  // Sin cliente no hay crédito: se cobra todo.
+  const cobrar = cliente ? cobrarElegido : "todo";
+  const pagos = pagosAlVender(cobrar, total, parte, metodo);
+  const saldo = pagos && total - pagos.reduce((suma, pago) => suma + pago.monto, 0);
+  const conCambio = cobrar === "todo" && metodo === "efectivo";
+  const cambio = conCambio ? calcularCambio(total, recibido) : 0;
   const listo =
-    lineas.length > 0 && !lineas.some(problema) && cambio !== null && cambio >= 0;
+    lineas.length > 0 &&
+    !lineas.some(problema) &&
+    pagos !== null &&
+    cambio !== null &&
+    cambio >= 0;
 
   function elegir(producto: ProductoEnVenta) {
     if (bloqueado) return;
@@ -148,13 +158,21 @@ export function PuntoDeVenta() {
     setLineas([]);
     setRecibido("");
     setMetodo("efectivo");
+    elegirCliente(null);
     setError(null);
     setIncierto(false);
     setVersion((v) => v + 1);
   }
 
-  async function cobrar() {
-    if (!listo || cambio === null || cobrando) return;
+  function elegirCliente(elegido: ClienteElegido | null) {
+    setCliente(elegido);
+    setCobrar("todo");
+    setParte("");
+    setError(null);
+  }
+
+  async function registrar() {
+    if (!listo || pagos === null || saldo === null || cambio === null || cobrando) return;
     clave.current ??= nuevaClave();
     setCobrando(true);
     setError(null);
@@ -166,11 +184,12 @@ export function PuntoDeVenta() {
           productoId: l.producto.id,
           cantidad: l.cantidad.trim().replace(",", "."),
         })),
-        pagos: total > 0 ? [{ metodo, monto: deCentavos(total) }] : [],
+        clienteId: cliente?.id,
+        pagos: pagos.map((p) => ({ metodo: p.metodo, monto: deCentavos(p.monto) })),
       });
 
       if ("venta" in resultado) {
-        setVendida({ ...resultado.venta, cambio });
+        setVendida({ ...resultado.venta, cambio, saldo, cliente: cliente?.nombre ?? null });
         vaciar();
       } else {
         setError(resultado.error);
@@ -191,6 +210,12 @@ export function PuntoDeVenta() {
       <div role="status" className="mx-auto flex max-w-sm flex-col gap-4 py-6 text-center">
         <h1 className="text-lg font-medium">Venta #{vendida.numero} registrada</h1>
         <p className="text-3xl font-semibold tabular-nums">{deCentavos(vendida.total)}</p>
+        {vendida.saldo > 0 && (
+          <p className="text-xl break-words">
+            {vendida.cliente} queda debiendo{" "}
+            <strong className="tabular-nums">{deCentavos(vendida.saldo)}</strong>
+          </p>
+        )}
         {vendida.cambio > 0 && (
           <p className="text-xl">
             Cambio: <strong className="tabular-nums">{deCentavos(vendida.cambio)}</strong>
@@ -342,22 +367,46 @@ export function PuntoDeVenta() {
 
         {lineas.length > 0 && (
           <>
-            <div role="group" aria-label="Forma de pago" className="grid grid-cols-3 gap-2">
-              {metodos.map(([valor, etiqueta]) => (
-                <button
-                  key={valor}
-                  type="button"
-                  disabled={bloqueado}
-                  aria-pressed={metodo === valor}
-                  onClick={() => setMetodo(valor)}
-                  className={`${boton} px-1 aria-pressed:bg-foreground aria-pressed:text-background`}
-                >
-                  {etiqueta}
-                </button>
-              ))}
-            </div>
+            <SelectorDeCliente cliente={cliente} onElegir={elegirCliente} disabled={bloqueado} />
 
-            {metodo === "efectivo" && (
+            {cliente && (
+              <div className="flex flex-col gap-1">
+                <p className="text-sm font-medium">¿Cuánto paga ahora?</p>
+                <Opciones
+                  etiqueta="Cuánto paga ahora"
+                  opciones={opcionesDeCobro}
+                  valor={cobrar}
+                  onElegir={setCobrar}
+                  disabled={bloqueado}
+                />
+              </div>
+            )}
+
+            {cobrar !== "nada" && (
+              <Opciones
+                etiqueta="Forma de pago"
+                opciones={nombreDeMetodo}
+                valor={metodo}
+                onElegir={setMetodo}
+                disabled={bloqueado}
+              />
+            )}
+
+            {cobrar === "parte" && (
+              <label className="flex flex-col gap-1 text-sm font-medium">
+                Monto que paga ahora
+                <input
+                  value={parte}
+                  disabled={bloqueado}
+                  onChange={(e) => setParte(e.target.value)}
+                  inputMode="decimal"
+                  autoComplete="off"
+                  className="h-12 rounded-lg border border-foreground/25 bg-transparent px-3 text-base font-normal"
+                />
+              </label>
+            )}
+
+            {conCambio && (
               <label className="flex flex-col gap-1 text-sm font-medium">
                 Efectivo recibido (vacío si es exacto)
                 <input
@@ -377,7 +426,16 @@ export function PuntoDeVenta() {
                 <span className="font-medium">Total</span>
                 <span className="text-2xl font-semibold tabular-nums">{deCentavos(total)}</span>
               </div>
-              {metodo === "efectivo" && recibido && (
+              {cobrar === "parte" && parte && pagos === null && (
+                <p className="text-sm">Escribe un monto mayor que cero y hasta el total.</p>
+              )}
+              {cobrar !== "todo" && saldo !== null && (
+                <p className="flex justify-between text-sm">
+                  <span>Queda a deber</span>
+                  <span className="font-medium tabular-nums">{deCentavos(saldo)}</span>
+                </p>
+              )}
+              {conCambio && recibido && (
                 <p className="flex justify-between text-sm">
                   {cambio === null ? (
                     "El monto recibido no es válido"
@@ -397,8 +455,14 @@ export function PuntoDeVenta() {
                   Puede que la venta sí se haya guardado. Reintentar no la duplica.
                 </p>
               )}
-              <Boton type="button" disabled={!listo || cobrando} onClick={cobrar}>
-                {cobrando ? "Cobrando…" : incierto ? "Reintentar cobro" : "Cobrar"}
+              <Boton type="button" disabled={!listo || cobrando} onClick={registrar}>
+                {cobrando
+                  ? "Guardando…"
+                  : incierto
+                    ? "Reintentar cobro"
+                    : cobrar === "nada"
+                      ? "Registrar al crédito"
+                      : "Cobrar"}
               </Boton>
               {incierto && (
                 <button

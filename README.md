@@ -20,7 +20,7 @@ Escribe en `.env.local` tus contraseñas y un `BETTER_AUTH_SECRET`:
 openssl rand -base64 32
 ```
 
-Crea las tablas:
+Crea las tablas. Repite este paso cada vez que haya migraciones nuevas en `drizzle/`:
 
 ```bash
 npm run db:migrate
@@ -36,8 +36,8 @@ Abre http://localhost:3000/registro y crea tu negocio.
 
 | Rol | Puede |
 |---|---|
-| Administrador | Quien registra el negocio. Gestiona vendedores, productos y existencias |
-| Vendedor | Consulta productos, precios y existencias. No ve costos ni modifica nada |
+| Administrador | Quien registra el negocio. Gestiona vendedores, productos y existencias; edita clientes y cobra cualquier venta |
+| Vendedor | Vende, crea clientes y cobra abonos de sus ventas. Consulta productos, precios y existencias. No ve costos ni modifica productos, existencias o datos de clientes |
 
 ## Inventario
 
@@ -51,9 +51,17 @@ El registro de negocios está abierto a cualquiera y no verifica el correo.
 ## Ventas
 
 - **Vender:** busca o escanea, Enter agrega, elige la forma de pago y cobra.
+- Sin cliente se cobra el total. Con cliente se puede cobrar todo, una parte o nada.
 - Cada negocio numera sus ventas desde 1. El precio sale del catálogo al cobrar.
 - El administrador ve todas las ventas; el vendedor, las suyas.
-- El comprobante se imprime o se comparte por WhatsApp. No es una factura.
+- El comprobante se imprime o se comparte por WhatsApp y, si hay cliente, muestra el saldo. No es una factura.
+
+## Clientes y cuentas por cobrar
+
+- **Clientes:** se buscan por nombre, identificación o teléfono. Solo el nombre es obligatorio.
+- El saldo de una venta es su total menos sus pagos. Las ventas anuladas no se deben.
+- **Por cobrar:** quién debe, cuánto y desde la venta pendiente más antigua. El vendedor ve lo de sus ventas.
+- **Abonar:** abre la venta pendiente y registra el monto. No admite más que el saldo, y reintentar tras un fallo de conexión no lo duplica.
 
 ## Comandos
 
@@ -92,9 +100,8 @@ Las dependencias apuntan hacia el dominio. Una carpeta se crea cuando tiene cont
 
 - Cambio y recuperación de contraseña
 - Verificación del correo y límite de intentos en el registro
-- Clientes y ventas al crédito (el caso de uso ya las admite)
 - Descuentos y pago combinado
 - Importar productos desde Excel y escanear con la cámara
 - Caja y reportes
-- Anulación de ventas y abonos
+- Anulación de ventas y de abonos
 - Instalación como aplicación (PWA)

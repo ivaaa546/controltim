@@ -7,6 +7,7 @@ import {
   deCentavos,
   deMilesimas,
 } from "../../../shared/decimal";
+import { clientes } from "../../clientes/infrastructure/schema";
 import { movimientosInventario, productos } from "../../inventario/infrastructure/schema";
 import { negocios } from "../../negocios/infrastructure/schema";
 import type { UnidadDeTrabajo } from "../application/puertos";
@@ -54,6 +55,14 @@ export function unidadDeTrabajoVentas(negocioId: string, miembroId: string): Uni
           return fila ? { ...fila, total: aCentavos(fila.total) } : null;
         },
 
+        async existeCliente(clienteId) {
+          const [fila] = await tx
+            .select({ id: clientes.id })
+            .from(clientes)
+            .where(and(eq(clientes.negocioId, negocioId), eq(clientes.id, clienteId)));
+          return Boolean(fila);
+        },
+
         async guardarVenta(venta, claveIdempotencia) {
           // Se toma al final: bloquea la fila del negocio el menor tiempo posible.
           const [{ numero }] = await tx
@@ -93,6 +102,7 @@ export function unidadDeTrabajoVentas(negocioId: string, miembroId: string): Uni
                 ventaId,
                 metodo: pago.metodo,
                 monto: deCentavos(pago.monto),
+                miembroId,
               })),
             );
           }

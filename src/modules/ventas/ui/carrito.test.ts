@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { agregar, calcularCambio, problema, sumar, totalDelCarrito } from "./carrito";
+import {
+  agregar,
+  calcularCambio,
+  pagosAlVender,
+  problema,
+  sumar,
+  totalDelCarrito,
+} from "./carrito";
 
 const producto = (existencias: string, precio = "12.50") => ({
   id: "p1",
@@ -38,6 +45,21 @@ describe("carrito", () => {
     const lineas = [{ producto: producto("5.000"), cantidad: "1,5" }];
     expect(totalDelCarrito(lineas)).toBe(1875);
     expect(problema(lineas[0])).toBeNull();
+  });
+
+  it("arma el pago según cuánto se cobra", () => {
+    expect(pagosAlVender("todo", 2500, "", "tarjeta")).toEqual([
+      { metodo: "tarjeta", monto: 2500 },
+    ]);
+    expect(pagosAlVender("parte", 2500, "10,50", "efectivo")).toEqual([
+      { metodo: "efectivo", monto: 1050 },
+    ]);
+    expect(pagosAlVender("nada", 2500, "10", "efectivo")).toEqual([]);
+    expect(pagosAlVender("todo", 0, "", "efectivo")).toEqual([]);
+  });
+
+  it.each(["", "0", "25.01", "diez", "1.005"])("no acepta como pago parcial %j", (parte) => {
+    expect(pagosAlVender("parte", 2500, parte, "efectivo")).toBeNull();
   });
 
   it("calcula el cambio", () => {

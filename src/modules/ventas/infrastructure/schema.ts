@@ -78,13 +78,22 @@ export const pagos = pgTable(
     ventaId: uuid("venta_id").notNull(),
     metodo: metodoPago().notNull(),
     monto: dinero("monto").notNull(),
+    /** Quién recibió el dinero. Vacío en los pagos anteriores a este dato. */
+    miembroId: uuid("miembro_id"),
+    /** Solo en abonos: evita registrar dos veces el mismo al reintentar. */
+    claveIdempotencia: uuid("clave_idempotencia"),
     creadoEn: creadoEn(),
   },
   (t) => [
+    unique().on(t.negocioId, t.claveIdempotencia),
     index().on(t.negocioId, t.ventaId),
     foreignKey({
       columns: [t.negocioId, t.ventaId],
       foreignColumns: [ventas.negocioId, ventas.id],
+    }),
+    foreignKey({
+      columns: [t.negocioId, t.miembroId],
+      foreignColumns: [miembros.negocioId, miembros.id],
     }),
     check("pagos_monto_positivo", sql`${t.monto} > 0`),
     aislarPorNegocio(),

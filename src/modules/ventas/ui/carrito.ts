@@ -1,6 +1,6 @@
 /** Cálculos del carrito en el navegador. El servidor vuelve a validar todo al cobrar. */
 import { aCentavos, aMilesimas, deMilesimas } from "../../../shared/decimal";
-import { calcularSubtotal } from "../domain/venta";
+import { calcularSubtotal, type MetodoPago } from "../domain/venta";
 
 export type ProductoEnVenta = {
   id: string;
@@ -66,13 +66,38 @@ export const subtotal = ({ producto, cantidad }: Linea) =>
 export const totalDelCarrito = (lineas: Linea[]) =>
   lineas.reduce((suma, linea) => suma + subtotal(linea), 0);
 
+/** Monto escrito (admite coma) en centavos, o `null` si no es válido. */
+export function leerMonto(texto: string): number | null {
+  const limpio = texto.trim().replace(",", ".");
+  return /^\d{1,10}(\.\d{1,2})?$/.test(limpio) ? aCentavos(limpio) : null;
+}
+
+/** Cuánto paga el cliente al momento de la venta. */
+export type Cobrar = "todo" | "parte" | "nada";
+
+/**
+ * Pagos que se envían al cobrar. `null` si el monto parcial no sirve:
+ * debe ser mayor que cero y no superar el total.
+ */
+export function pagosAlVender(
+  cobrar: Cobrar,
+  total: number,
+  parte: string,
+  metodo: MetodoPago,
+): { metodo: MetodoPago; monto: number }[] | null {
+  if (cobrar === "nada") return [];
+  if (cobrar === "todo") return total > 0 ? [{ metodo, monto: total }] : [];
+
+  const monto = leerMonto(parte);
+  return monto !== null && monto > 0 && monto <= total ? [{ metodo, monto }] : null;
+}
+
 /**
  * Cambio a entregar, en centavos. Negativo: falta dinero. Vacío: pago exacto.
  * `null` si lo escrito no es un monto.
  */
 export function calcularCambio(total: number, recibido: string): number | null {
-  const limpio = recibido.trim().replace(",", ".");
-  if (!limpio) return 0;
-  if (!/^\d{1,10}(\.\d{1,2})?$/.test(limpio)) return null;
-  return aCentavos(limpio) - total;
+  if (!recibido.trim()) return 0;
+  const monto = leerMonto(recibido);
+  return monto === null ? null : monto - total;
 }
