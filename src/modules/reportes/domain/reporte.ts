@@ -12,12 +12,16 @@ export type ProductoVendido = {
   sinCosto: boolean;
 };
 
-/** Ganancia es lo vendido menos lo que costó, con el costo del día de cada venta. */
-export function resumirProductos(productos: ProductoVendido[]) {
-  const vendido = productos.reduce((suma, p) => suma + p.vendido, 0);
+/**
+ * Ganancia es lo vendido menos lo que costó, con el costo del día de cada venta.
+ * Los descuentos son sobre el total de la venta: no se reparten entre productos.
+ */
+export function resumirProductos(productos: ProductoVendido[], descuentos = 0) {
+  const vendido = productos.reduce((suma, p) => suma + p.vendido, 0) - descuentos;
   const costo = productos.reduce((suma, p) => suma + p.costo, 0);
 
   return {
+    descuentos,
     vendido,
     costo,
     ganancia: vendido - costo,

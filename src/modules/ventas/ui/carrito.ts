@@ -1,6 +1,7 @@
 /** Cálculos del carrito en el navegador. El servidor vuelve a validar todo al cobrar. */
 import { aCentavos, aMilesimas, deMilesimas } from "../../../shared/decimal";
-import { calcularSubtotal, type MetodoPago } from "../domain/venta";
+import { calcularDescuento, exigirDentroDelTope, type TipoDeDescuento } from "../domain/descuento";
+import { calcularSubtotal, ReglaDeVenta, type MetodoPago } from "../domain/venta";
 
 export type ProductoEnVenta = {
   id: string;
@@ -90,6 +91,65 @@ export function pagosAlVender(
 
   const monto = leerMonto(parte);
   return monto !== null && monto > 0 && monto <= total ? [{ metodo, monto }] : null;
+}
+
+export type MontosPorMetodo = Record<MetodoPago, string>;
+
+export const sinMontos: MontosPorMetodo = { efectivo: "", tarjeta: "", transferencia: "" };
+
+const metodos = Object.keys(sinMontos) as MetodoPago[];
+
+/** Lo que falta por cubrir con `metodo`, según lo escrito en las demás formas. */
+export function restante(total: number, montos: MontosPorMetodo, metodo: MetodoPago) {
+  const otros = metodos
+    .filter((otro) => otro !== metodo)
+    .reduce((suma, otro) => suma + (leerMonto(montos[otro]) ?? 0), 0);
+  return Math.max(total - otros, 0);
+}
+
+/**
+ * Pagos cuando se combinan formas. `null` si algún monto no sirve o la suma no
+ * corresponde: justo el total, o una parte mayor que cero si queda a crédito.
+ */
+export function pagosCombinados(
+  cobrar: Cobrar,
+  total: number,
+  montos: MontosPorMetodo,
+): { metodo: MetodoPago; monto: number }[] | null {
+  if (cobrar === "nada") return [];
+
+  const pagos = [];
+  for (const metodo of metodos) {
+    if (!montos[metodo].trim()) continue;
+    const monto = leerMonto(montos[metodo]);
+    if (monto === null) return null;
+    if (monto > 0) pagos.push({ metodo, monto });
+  }
+  const suma = pagos.reduce((acumulado, pago) => acumulado + pago.monto, 0);
+  const sirve = cobrar === "todo" ? suma === total : suma > 0 && suma <= total;
+  return sirve ? pagos : null;
+}
+
+/** El descuento escrito, en centavos, o por qué no sirve. Vacío es sin descuento. */
+export function leerDescuento(
+  subtotal: number,
+  tipo: TipoDeDescuento,
+  texto: string,
+  tope: number | null,
+): { monto: number; problema: null } | { monto: 0; problema: string } {
+  if (!texto.trim()) return { monto: 0, problema: null };
+
+  // Un porcentaje se escribe igual que un monto: hasta 2 decimales.
+  const valor = leerMonto(texto);
+  if (valor === null) return { monto: 0, problema: "Escribe un descuento con hasta 2 decimales" };
+  try {
+    const monto = calcularDescuento(subtotal, { tipo, valor });
+    exigirDentroDelTope(subtotal, monto, tope);
+    return { monto, problema: null };
+  } catch (error) {
+    if (error instanceof ReglaDeVenta) return { monto: 0, problema: error.message };
+    throw error;
+  }
 }
 
 /**

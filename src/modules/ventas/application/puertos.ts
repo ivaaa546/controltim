@@ -22,6 +22,8 @@ export type Repositorios = {
   /** Devuelve los productos activos y los bloquea hasta terminar la transacción. */
   bloquearProductos(ids: string[]): Promise<ProductoParaVenta[]>;
   buscarVentaPorClave(clave: string): Promise<VentaRegistrada | null>;
+  /** Porcentaje máximo de descuento de los vendedores, en centésimas. */
+  topeDeDescuento(): Promise<number>;
   /** `false` si el cliente no existe en el negocio. */
   existeCliente(clienteId: string): Promise<boolean>;
   /** Guarda la venta, sus pagos y la salida de inventario. El efectivo queda en `turnoId`. */

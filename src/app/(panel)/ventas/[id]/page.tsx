@@ -33,6 +33,7 @@ async function Comprobante({ params }: Pick<PageProps<"/ventas/[id]">, "params">
   const conSaldo = venta.clienteId !== null && !anulada;
   const puedeAnular = quien.rol === "admin" && !anulada;
   const hayDevolucion = venta.devuelto !== "0.00";
+  const hayDescuento = venta.descuento !== "0.00";
   const texto = [
     quien.negocio,
     `${titulo} · ${verFecha(venta.creadoEn)}`,
@@ -40,6 +41,7 @@ async function Comprobante({ params }: Pick<PageProps<"/ventas/[id]">, "params">
     "",
     ...venta.items.map((i) => `${verCantidad(i.cantidad)} x ${i.nombre}: ${i.subtotal}`),
     "",
+    ...(hayDescuento ? [`Subtotal: ${venta.subtotal}`, `Descuento: -${venta.descuento}`] : []),
     `Total: ${venta.total}`,
     ...(conSaldo ? [`Saldo pendiente: ${venta.saldo}`] : []),
     ...(anulada ? ["VENTA ANULADA"] : []),
@@ -90,6 +92,24 @@ async function Comprobante({ params }: Pick<PageProps<"/ventas/[id]">, "params">
       </ul>
 
       <dl className="flex flex-col gap-1">
+        {hayDescuento && (
+          <>
+            <div className="flex justify-between text-sm">
+              <dt>Subtotal</dt>
+              <dd className="tabular-nums">{venta.subtotal}</dd>
+            </div>
+            <div className="flex flex-wrap justify-between gap-x-3 text-sm">
+              <dt>Descuento</dt>
+              <dd className="tabular-nums">-{venta.descuento}</dd>
+              {/* El motivo es interno: no sale en el comprobante impreso. */}
+              {venta.motivoDescuento && (
+                <dd className="w-full break-words opacity-70 print:hidden">
+                  {venta.motivoDescuento}
+                </dd>
+              )}
+            </div>
+          </>
+        )}
         <div className="flex justify-between text-xl font-semibold">
           <dt>Total</dt>
           <dd className="tabular-nums">{venta.total}</dd>

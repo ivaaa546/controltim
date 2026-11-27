@@ -21,6 +21,10 @@ export type Venta = {
   items: (Item & { subtotal: number })[];
   pagos: Pago[];
   clienteId: string | null;
+  /** Lo que se rebajó sobre la suma de los productos. */
+  descuento: number;
+  motivoDescuento: string | null;
+  /** Suma de los productos menos el descuento. */
   total: number;
   saldo: number;
 };
@@ -35,6 +39,8 @@ export function crearVenta(datos: {
   items: Item[];
   pagos: Pago[];
   clienteId?: string | null;
+  descuento?: number;
+  motivoDescuento?: string | null;
 }): Venta {
   if (datos.items.length === 0) throw new ReglaDeVenta("La venta no tiene productos");
 
@@ -48,7 +54,12 @@ export function crearVenta(datos: {
     throw new ReglaDeVenta("Cada pago debe ser mayor que cero");
   }
 
-  const total = calcularTotal(items);
+  const subtotal = calcularTotal(items);
+  const descuento = datos.descuento ?? 0;
+  if (descuento < 0 || descuento > subtotal) {
+    throw new ReglaDeVenta("El descuento no es válido");
+  }
+  const total = subtotal - descuento;
   const pagado = datos.pagos.reduce((suma, pago) => suma + pago.monto, 0);
   const saldo = total - pagado;
   const clienteId = datos.clienteId ?? null;
@@ -59,5 +70,14 @@ export function crearVenta(datos: {
     throw new ReglaDeVenta("Una venta al crédito necesita un cliente");
   }
 
-  return { items, pagos: datos.pagos, clienteId, total, saldo };
+  return {
+    items,
+    pagos: datos.pagos,
+    clienteId,
+    descuento,
+    // Sin rebaja no hay nada que justificar.
+    motivoDescuento: descuento > 0 ? datos.motivoDescuento || null : null,
+    total,
+    saldo,
+  };
 }

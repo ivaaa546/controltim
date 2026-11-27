@@ -36,7 +36,7 @@ Abre http://localhost:3000/registro y crea tu negocio.
 
 | Rol | Puede |
 |---|---|
-| Administrador | Quien registra el negocio. Gestiona vendedores y sus contraseñas, productos y existencias; edita clientes, cobra cualquier venta, anula ventas y abonos, revisa los cierres de caja y ve los reportes |
+| Administrador | Quien registra el negocio. Gestiona vendedores, sus contraseñas y su descuento máximo, productos y existencias; edita clientes, cobra cualquier venta, anula ventas y abonos, revisa los cierres de caja y ve los reportes |
 | Vendedor | Vende, crea clientes y cobra abonos de sus ventas. Abre, usa y cierra la caja. Consulta productos, precios y existencias. No anula, no ve costos ni modifica productos, existencias o datos de clientes |
 
 ## Inventario
@@ -73,6 +73,8 @@ Además, en producción Better Auth limita por dirección IP. Sin un proxy que l
 
 - **Vender:** busca o escanea, Enter agrega, elige la forma de pago y cobra.
 - Sin cliente se cobra el total. Con cliente se puede cobrar todo, una parte o nada.
+- **Varias formas de pago:** una venta puede cobrarse en efectivo, tarjeta y transferencia a la vez. "Resto" completa lo que falta; el cambio se calcula sobre la parte en efectivo.
+- **Descuento:** sobre el total, por monto o porcentaje, con motivo opcional. El administrador no tiene límite; los vendedores, el porcentaje que él fije en **Usuarios** (0 al empezar: no pueden descontar).
 - Cada negocio numera sus ventas desde 1. El precio sale del catálogo al cobrar.
 - El administrador ve todas las ventas; el vendedor, las suyas.
 - El comprobante se imprime o se comparte por WhatsApp y, si hay cliente, muestra el saldo. No es una factura.
@@ -109,10 +111,10 @@ Solo el administrador, desde el comprobante y siempre con un motivo. No se puede
 
 Solo el administrador. Periodos: hoy, ayer, 7 días, este mes, mes pasado o un rango de fechas. Se imprimen o guardan como PDF desde el navegador.
 
-- **Ventas:** total y número de ventas del periodo, cuánto falta cobrar de ellas y las anuladas.
+- **Ventas:** total (ya con descuentos) y número de ventas del periodo, los descuentos dados, cuánto falta cobrar y las anuladas.
 - **Dinero cobrado:** pagos recibidos en el periodo por forma de pago, con abonos de ventas anteriores. No resta gastos: para el efectivo está la caja.
 - **Ganancia:** lo vendido menos el costo que tenía cada producto al venderlo. Sin costo registrado, sale mayor de lo real.
-- **Productos:** los de mayor importe en el periodo, los que están por agotarse y el valor del inventario. El inventario es el de hoy.
+- **Productos:** los de mayor importe en el periodo (antes de descuentos), los que están por agotarse y el valor del inventario. El inventario es el de hoy.
 - Una venta o un pago anulado deja de contar en la fecha en que se registró: un reporte pasado puede cambiar.
 - Los días son los de `ZONA_HORARIA`; si está vacía, los del servidor.
 
@@ -156,6 +158,5 @@ Las dependencias apuntan hacia el dominio. Una carpeta se crea cuando tiene cont
 ## Pendiente
 
 - Recuperar la contraseña y verificar el correo mediante un servicio de envío
-- Descuentos y pago combinado
 - Importar productos desde Excel y escanear con la cámara
 - Instalación como aplicación (PWA)

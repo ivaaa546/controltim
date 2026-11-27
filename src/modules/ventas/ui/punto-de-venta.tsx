@@ -14,8 +14,11 @@ import {
   calcularCambio,
   cambiar,
   leerCantidad,
+  leerDescuento,
   pagosAlVender,
+  pagosCombinados,
   problema,
+  sinMontos,
   subtotal,
   sumar,
   totalDelCarrito,
@@ -23,6 +26,8 @@ import {
   type Linea,
   type ProductoEnVenta,
 } from "./carrito";
+import { Descuento, sinDescuento } from "./descuento";
+import { PagoCombinado } from "./pago-combinado";
 import { nuevaClave } from "../../../shared/ui/clave";
 import { nombreDeMetodo } from "./metodos";
 import { Opciones } from "../../../shared/ui/opciones";
@@ -42,7 +47,8 @@ async function buscar(texto: string, signal?: AbortSignal): Promise<ProductoEnVe
   return respuesta.json();
 }
 
-export function PuntoDeVenta() {
+/** `tope`: máximo de descuento en centésimas de porcentaje; `null` si no hay límite. */
+export function PuntoDeVenta({ tope }: { tope: number | null }) {
   const [texto, setTexto] = useState("");
   const [resultados, setResultados] = useState<{ de: string; lista: ProductoEnVenta[] }>();
   const [marcado, setMarcado] = useState(0);
@@ -55,6 +61,9 @@ export function PuntoDeVenta() {
   const [cliente, setCliente] = useState<ClienteElegido | null>(null);
   const [cobrarElegido, setCobrar] = useState<Cobrar>("todo");
   const [parte, setParte] = useState("");
+  const [combinado, setCombinado] = useState(false);
+  const [montos, setMontos] = useState(sinMontos);
+  const [rebaja, setRebaja] = useState(sinDescuento);
   const [error, setError] = useState<string | null>(null);
   const [cobrando, setCobrando] = useState(false);
   const [incierto, setIncierto] = useState(false);
@@ -98,16 +107,23 @@ export function PuntoDeVenta() {
   useLayoutEffect(() => () => setError(null), []);
 
   const bloqueado = cobrando || incierto;
-  const total = totalDelCarrito(lineas);
+  const sumaDeProductos = totalDelCarrito(lineas);
+  const descuento = leerDescuento(sumaDeProductos, rebaja.tipo, rebaja.valor, tope);
+  const total = sumaDeProductos - descuento.monto;
   // Sin cliente no hay crédito: se cobra todo.
   const cobrar = cliente ? cobrarElegido : "todo";
-  const pagos = pagosAlVender(cobrar, total, parte, metodo);
+  const pagos = combinado
+    ? pagosCombinados(cobrar, total, montos)
+    : pagosAlVender(cobrar, total, parte, metodo);
   const saldo = pagos && total - pagos.reduce((suma, pago) => suma + pago.monto, 0);
-  const conCambio = cobrar === "todo" && metodo === "efectivo";
-  const cambio = conCambio ? calcularCambio(total, recibido) : 0;
+  const efectivo = pagos?.find((pago) => pago.metodo === "efectivo")?.monto ?? 0;
+  // Al combinar, el cambio sale de la parte en efectivo.
+  const conCambio = combinado ? efectivo > 0 : cobrar === "todo" && metodo === "efectivo";
+  const cambio = conCambio ? calcularCambio(combinado ? efectivo : total, recibido) : 0;
   const listo =
     lineas.length > 0 &&
     !lineas.some(problema) &&
+    !descuento.problema &&
     pagos !== null &&
     cambio !== null &&
     cambio >= 0;
@@ -161,6 +177,9 @@ export function PuntoDeVenta() {
     setLineas([]);
     setRecibido("");
     setMetodo("efectivo");
+    setCombinado(false);
+    setMontos(sinMontos);
+    setRebaja(sinDescuento);
     elegirCliente(null);
     setError(null);
     setIncierto(false);
@@ -174,6 +193,13 @@ export function PuntoDeVenta() {
     setError(null);
   }
 
+  function combinar(activo: boolean) {
+    setCombinado(activo);
+    setMontos(sinMontos);
+    setRecibido("");
+    setError(null);
+  }
+
   async function registrar() {
     if (!listo || pagos === null || saldo === null || cambio === null || cobrando) return;
     clave.current ??= nuevaClave();
@@ -183,6 +209,14 @@ export function PuntoDeVenta() {
       const resultado = await accionCobrar({
         claveIdempotencia: clave.current,
         totalEsperado: deCentavos(total),
+        descuento:
+          descuento.monto > 0
+            ? {
+                tipo: rebaja.tipo,
+                valor: rebaja.valor.trim().replace(",", "."),
+                motivo: rebaja.motivo,
+              }
+            : undefined,
         items: lineas.map((l) => ({
           productoId: l.producto.id,
           cantidad: l.cantidad.trim().replace(",", "."),
@@ -385,33 +419,72 @@ export function PuntoDeVenta() {
               </div>
             )}
 
-            {cobrar !== "nada" && (
-              <Opciones
-                etiqueta="Forma de pago"
-                opciones={nombreDeMetodo}
-                valor={metodo}
-                onElegir={setMetodo}
+            {/* Sin permiso de descuento no se muestra. */}
+            {tope !== 0 && (
+              <Descuento
+                valores={rebaja}
+                onCambiar={(nuevos) => {
+                  setRebaja(nuevos);
+                  setError(null);
+                }}
+                problema={descuento.problema}
+                tope={tope}
                 disabled={bloqueado}
               />
             )}
 
-            {cobrar === "parte" && (
-              <label className="flex flex-col gap-1 text-sm font-medium">
-                Monto que paga ahora
-                <input
-                  value={parte}
+            {cobrar !== "nada" && (
+              <div className="flex flex-col gap-2">
+                {combinado ? (
+                  <PagoCombinado
+                    total={total}
+                    montos={montos}
+                    onCambiar={(nuevos) => {
+                      setMontos(nuevos);
+                      setError(null);
+                    }}
+                    disabled={bloqueado}
+                  />
+                ) : (
+                  <>
+                    <Opciones
+                      etiqueta="Forma de pago"
+                      opciones={nombreDeMetodo}
+                      valor={metodo}
+                      onElegir={setMetodo}
+                      disabled={bloqueado}
+                    />
+                    {cobrar === "parte" && (
+                      <label className="flex flex-col gap-1 text-sm font-medium">
+                        Monto que paga ahora
+                        <input
+                          value={parte}
+                          disabled={bloqueado}
+                          onChange={(e) => setParte(e.target.value)}
+                          inputMode="decimal"
+                          autoComplete="off"
+                          className="h-12 rounded-lg border border-foreground/25 bg-transparent px-3 text-base font-normal"
+                        />
+                      </label>
+                    )}
+                  </>
+                )}
+                <button
+                  type="button"
                   disabled={bloqueado}
-                  onChange={(e) => setParte(e.target.value)}
-                  inputMode="decimal"
-                  autoComplete="off"
-                  className="h-12 rounded-lg border border-foreground/25 bg-transparent px-3 text-base font-normal"
-                />
-              </label>
+                  onClick={() => combinar(!combinado)}
+                  className="self-start py-2 text-sm font-medium underline disabled:opacity-50"
+                >
+                  {combinado ? "Pagar con una sola forma" : "Pagar con varias formas"}
+                </button>
+              </div>
             )}
 
             {conCambio && (
               <label className="flex flex-col gap-1 text-sm font-medium">
-                Efectivo recibido (vacío si es exacto)
+                {combinado
+                  ? `Efectivo recibido por los ${deCentavos(efectivo)} (vacío si es exacto)`
+                  : "Efectivo recibido (vacío si es exacto)"}
                 <input
                   value={recibido}
                   disabled={bloqueado}
@@ -425,12 +498,28 @@ export function PuntoDeVenta() {
 
             {/* Total y cobro siempre a la vista. */}
             <div className="sticky bottom-0 flex flex-col gap-2 border-t border-foreground/15 bg-background py-3">
+              {/* En una línea: en el celular este bloque tapa lo que está detrás. */}
+              {descuento.monto > 0 && (
+                <p className="flex justify-between gap-3 text-sm">
+                  <span className="tabular-nums">Subtotal {deCentavos(sumaDeProductos)}</span>
+                  <span className="font-medium tabular-nums">
+                    Descuento -{deCentavos(descuento.monto)}
+                  </span>
+                </p>
+              )}
               <div className="flex items-baseline justify-between">
                 <span className="font-medium">Total</span>
                 <span className="text-2xl font-semibold tabular-nums">{deCentavos(total)}</span>
               </div>
-              {cobrar === "parte" && parte && pagos === null && (
+              {!combinado && cobrar === "parte" && parte && pagos === null && (
                 <p className="text-sm">Escribe un monto mayor que cero y hasta el total.</p>
+              )}
+              {combinado && cobrar !== "nada" && pagos === null && (
+                <p className="text-sm">
+                  {cobrar === "todo"
+                    ? "Las formas de pago deben sumar el total."
+                    : "Las formas de pago deben sumar más que cero y hasta el total."}
+                </p>
               )}
               {cobrar !== "todo" && saldo !== null && (
                 <p className="flex justify-between text-sm">

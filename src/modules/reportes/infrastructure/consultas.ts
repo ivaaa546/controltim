@@ -34,6 +34,7 @@ export function obtenerReporte(negocioId: string, rango: Rango, zona: string) {
       .select({
         cantidad: conteo("completada"),
         total: importe("completada"),
+        descuentos: sql<string>`coalesce(sum(${ventas.descuento}) filter (where ${ventas.estado} = 'completada'), 0.00)`,
         anuladas: conteo("anulada"),
         totalAnulado: importe("anulada"),
       })
@@ -93,6 +94,7 @@ export function obtenerReporte(negocioId: string, rango: Rango, zona: string) {
         cantidad: totales.cantidad,
         total,
         pendiente: total - aCentavos(pagado),
+        descuentos: aCentavos(totales.descuentos),
         anuladas: totales.anuladas,
         totalAnulado: aCentavos(totales.totalAnulado),
       },

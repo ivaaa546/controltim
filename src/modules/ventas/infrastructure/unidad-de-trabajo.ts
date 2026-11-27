@@ -13,6 +13,7 @@ import { movimientosInventario, productos } from "../../inventario/infrastructur
 import { negocios } from "../../negocios/infrastructure/schema";
 import type { UnidadDeTrabajo } from "../application/puertos";
 import { pagos, ventaItems, ventas } from "./schema";
+import { leerTope } from "./topes";
 
 /** `negocioId` y `miembroId` salen de la sesión. */
 export function unidadDeTrabajoVentas(negocioId: string, miembroId: string): UnidadDeTrabajo {
@@ -60,6 +61,8 @@ export function unidadDeTrabajoVentas(negocioId: string, miembroId: string): Uni
           return fila ? { ...fila, total: aCentavos(fila.total) } : null;
         },
 
+        topeDeDescuento: () => leerTope(tx, negocioId),
+
         async existeCliente(clienteId) {
           const [fila] = await tx
             .select({ id: clientes.id })
@@ -85,6 +88,8 @@ export function unidadDeTrabajoVentas(negocioId: string, miembroId: string): Uni
               clienteId: venta.clienteId,
               claveIdempotencia,
               total: deCentavos(venta.total),
+              descuento: deCentavos(venta.descuento),
+              motivoDescuento: venta.motivoDescuento,
             })
             .returning({ id: ventas.id });
 

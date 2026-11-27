@@ -37,6 +37,11 @@ describe("productos vendidos", () => {
     expect(resumirProductos([vendido("Pan", { costo: 0, sinCosto: true })]).sinCosto).toBe(1);
   });
 
+  it("resta los descuentos de lo vendido y de la ganancia", () => {
+    const resumen = resumirProductos([vendido("Pan")], 100);
+    expect(resumen).toMatchObject({ vendido: 900, ganancia: 300, margen: 33.3 });
+  });
+
   it("no calcula margen sin ventas", () => {
     expect(resumirProductos([])).toMatchObject({ vendido: 0, ganancia: 0, margen: null });
   });

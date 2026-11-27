@@ -52,6 +52,8 @@ export function obtenerVenta(quien: Quien, ventaId: string) {
         ...resumen,
         clienteId: ventas.clienteId,
         cliente: clientes.nombre,
+        descuento: ventas.descuento,
+        motivoDescuento: ventas.motivoDescuento,
         anuladaEn: ventas.anuladaEn,
         anuladaPor: usuarioAnulador.name,
         motivoAnulacion: ventas.motivoAnulacion,
@@ -117,6 +119,8 @@ export function obtenerVenta(quien: Quien, ventaId: string) {
         esAbono: claveIdempotencia !== null,
       })),
       saldo: deCentavos(saldo),
+      /** Suma de los productos, antes del descuento. */
+      subtotal: deCentavos(aCentavos(venta.total) + aCentavos(venta.descuento)),
       /** Lo cobrado que sigue vigente: lo que habría que devolver al anular la venta. */
       cobrado: deCentavos(pagado),
       /** La parte en efectivo: lo que saldría de la caja. */

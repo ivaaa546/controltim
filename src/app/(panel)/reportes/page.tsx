@@ -24,7 +24,7 @@ async function Reporte({ searchParams }: Pick<PageProps<"/reportes">, "searchPar
   const reporte = await obtenerReporte(negocioId, periodo, zonaHoraria());
 
   const { ventas } = reporte;
-  const productos = resumirProductos(reporte.productos);
+  const productos = resumirProductos(reporte.productos, ventas.descuentos);
   const inventario = resumirInventario(reporte.inventario);
   const metodos = Object.entries(nombreDeMetodo).map(([metodo, nombre]) => ({
     nombre,
@@ -50,6 +50,9 @@ async function Reporte({ searchParams }: Pick<PageProps<"/reportes">, "searchPar
             filas={[
               { nombre: "Total vendido", monto: ventas.total, destacado: true },
               { nombre: "Por cobrar de estas ventas", monto: ventas.pendiente },
+              ...(ventas.descuentos > 0
+                ? [{ nombre: "Descuentos dados", monto: ventas.descuentos }]
+                : []),
             ]}
           />
           <p className="text-sm opacity-70">
@@ -95,6 +98,9 @@ async function Reporte({ searchParams }: Pick<PageProps<"/reportes">, "searchPar
         </Seccion>
 
         <Seccion titulo="Productos más vendidos">
+          {productos.descuentos > 0 && (
+            <p className="text-sm opacity-70">Importes y ganancias antes de los descuentos.</p>
+          )}
           {productos.masVendidos.length === 0 ? (
             <p className="text-sm opacity-70">Sin ventas en estas fechas.</p>
           ) : (

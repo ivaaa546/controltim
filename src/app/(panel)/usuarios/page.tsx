@@ -3,6 +3,9 @@ import { Suspense } from "react";
 import { listarMiembros } from "@/modules/usuarios/infrastructure/repositorio";
 import { exigirAdmin } from "@/modules/usuarios/infrastructure/sesion";
 import { accionCambiarEstado } from "@/modules/usuarios/ui/acciones";
+import { verPorcentaje } from "@/modules/ventas/domain/descuento";
+import { obtenerTope } from "@/modules/ventas/infrastructure/topes";
+import { FormularioTope } from "@/modules/ventas/ui/formulario-tope";
 import { RestablecerClave } from "@/modules/usuarios/ui/formulario-restablecer";
 import { FormularioVendedor } from "@/modules/usuarios/ui/formulario-vendedor";
 
@@ -10,7 +13,10 @@ export const metadata: Metadata = { title: "Usuarios · ControlTim" };
 
 async function Usuarios() {
   const { negocioId } = await exigirAdmin();
-  const lista = await listarMiembros(negocioId);
+  const [lista, tope] = await Promise.all([
+    listarMiembros(negocioId),
+    obtenerTope(negocioId),
+  ]);
 
   return (
     <div className="flex flex-col gap-8">
@@ -45,6 +51,11 @@ async function Usuarios() {
             </li>
           ))}
         </ul>
+      </section>
+
+      <section className="flex flex-col gap-3 border-t border-foreground/15 pt-4">
+        <h2 className="font-medium">Descuentos de los vendedores</h2>
+        <FormularioTope key={negocioId} tope={verPorcentaje(tope)} />
       </section>
     </div>
   );

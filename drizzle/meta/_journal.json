@@ -57,6 +57,13 @@
       "when": 1795809445781,
       "tag": "0007_intentos",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1795809955236,
+      "tag": "0008_descuentos",
+      "breakpoints": true
     }
   ]
 }

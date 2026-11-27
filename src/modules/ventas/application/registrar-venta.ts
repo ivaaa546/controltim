@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { aCentavos, aMilesimas } from "../../../shared/decimal";
+import { calcularDescuento, exigirDentroDelTope } from "../domain/descuento";
 import { CAJA_CERRADA, calcularTotal, crearVenta, ReglaDeVenta } from "../domain/venta";
 import type { UnidadDeTrabajo, VentaRegistrada } from "./puertos";
 
@@ -9,18 +10,33 @@ const cantidad = z.string().regex(/^\d{1,9}(\.\d{1,3})?$/, "Cantidad no válida"
 export const nuevaVenta = z.object({
   claveIdempotencia: z.uuid(),
   clienteId: z.uuid().nullish(),
-  /** Total que vio quien vende. Si el catálogo cambió, la venta se rechaza. */
+  /** Total que vio quien vende, ya con descuento. Si no coincide, la venta se rechaza. */
   totalEsperado: dinero.optional(),
+  descuento: z
+    .object({
+      tipo: z.enum(["monto", "porcentaje"]),
+      /** Dinero o porcentaje, con hasta 2 decimales. */
+      valor: dinero,
+      motivo: z.string().trim().max(200, "El motivo es demasiado largo").optional(),
+    })
+    .optional(),
   items: z.array(z.object({ productoId: z.uuid(), cantidad })).min(1).max(200),
-  pagos: z.array(
-    z.object({ metodo: z.enum(["efectivo", "tarjeta", "transferencia"]), monto: dinero }),
-  ),
+  pagos: z
+    .array(z.object({ metodo: z.enum(["efectivo", "tarjeta", "transferencia"]), monto: dinero }))
+    .refine(
+      (pagos) => new Set(pagos.map((pago) => pago.metodo)).size === pagos.length,
+      "Cada forma de pago va una sola vez",
+    ),
 });
 
 export type NuevaVenta = z.input<typeof nuevaVenta>;
 
+/** Quien vende, tomado de la sesión. Los descuentos de un vendedor tienen tope. */
+export type Vendedor = { rol: "admin" | "vendedor" };
+
 export async function registrarVenta(
   entrada: NuevaVenta,
+  vendedor: Vendedor,
   unidadDeTrabajo: UnidadDeTrabajo,
 ): Promise<VentaRegistrada> {
   const datos = nuevaVenta.parse(entrada);
@@ -63,12 +79,26 @@ export async function registrarVenta(
       };
     });
 
-    if (datos.totalEsperado && aCentavos(datos.totalEsperado) !== calcularTotal(items)) {
+    const subtotal = calcularTotal(items);
+    const descuento = datos.descuento
+      ? calcularDescuento(subtotal, {
+          tipo: datos.descuento.tipo,
+          valor: aCentavos(datos.descuento.valor),
+        })
+      : 0;
+    if (descuento > 0) {
+      const tope = vendedor.rol === "admin" ? null : await repos.topeDeDescuento();
+      exigirDentroDelTope(subtotal, descuento, tope);
+    }
+
+    if (datos.totalEsperado && aCentavos(datos.totalEsperado) !== subtotal - descuento) {
       throw new ReglaDeVenta("Cambió algún precio. Quita los productos y agrégalos de nuevo.");
     }
 
     const venta = crearVenta({
       items,
+      descuento,
+      motivoDescuento: datos.descuento?.motivo,
       pagos: datos.pagos.map((p) => ({ metodo: p.metodo, monto: aCentavos(p.monto) })),
       clienteId: datos.clienteId,
     });

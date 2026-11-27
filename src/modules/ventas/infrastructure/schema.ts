@@ -33,7 +33,10 @@ export const ventas = pgTable(
     clienteId: uuid("cliente_id"),
     claveIdempotencia: uuid("clave_idempotencia").notNull(),
     estado: estadoVenta().notNull().default("completada"),
+    /** Suma de los productos menos el descuento. */
     total: dinero("total").notNull(),
+    descuento: dinero("descuento").notNull().default("0"),
+    motivoDescuento: text("motivo_descuento"),
     // Solo en ventas anuladas: cuándo, quién y por qué.
     anuladaEn: timestamp("anulada_en", { withTimezone: true }),
     anuladaPor: uuid("anulada_por"),
@@ -58,6 +61,7 @@ export const ventas = pgTable(
       foreignColumns: [miembros.negocioId, miembros.id],
     }),
     check("ventas_total_no_negativo", sql`${t.total} >= 0`),
+    check("ventas_descuento_no_negativo", sql`${t.descuento} >= 0`),
     check(
       "ventas_anulacion_completa",
       sql`num_nonnulls(${t.anuladaEn}, ${t.anuladaPor}, ${t.motivoAnulacion}) = case when ${t.estado} = 'anulada' then 3 else 0 end`,
