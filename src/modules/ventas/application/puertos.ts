@@ -1,4 +1,5 @@
-import type { Cuenta } from "../domain/cuenta";
+import type { CobroDeVenta } from "../domain/anulacion";
+import type { Cuenta, EstadoDeVenta } from "../domain/cuenta";
 import type { MetodoPago, Venta } from "../domain/venta";
 
 export type ProductoParaVenta = {
@@ -30,10 +31,33 @@ export type AbonoRegistrado = { ventaId: string; metodo: MetodoPago; monto: numb
 export type RepositoriosDeCobro = {
   /** Bloquea la venta hasta terminar la transacción. `null` si no existe en el negocio. */
   bloquearVenta(ventaId: string): Promise<(Cuenta & { miembroId: string }) | null>;
-  buscarAbonoPorClave(clave: string): Promise<AbonoRegistrado | null>;
+  buscarAbonoPorClave(clave: string): Promise<(AbonoRegistrado & { anulado: boolean }) | null>;
   guardarAbono(abono: AbonoRegistrado & { claveIdempotencia: string }): Promise<void>;
 };
 
 export type UnidadDeCobro = <T>(
   trabajo: (repos: RepositoriosDeCobro) => Promise<T>,
+) => Promise<T>;
+
+export type VentaPorAnular = {
+  numero: number;
+  estado: EstadoDeVenta;
+  total: number;
+  cobros: CobroDeVenta[];
+};
+
+/** Operaciones para anular, dentro de una misma transacción. Quién anula lo fija la unidad. */
+export type RepositoriosDeAnulacion = {
+  /** El mismo bloqueo del abono, hasta terminar la transacción. `null` si no existe. */
+  bloquearVenta(ventaId: string): Promise<VentaPorAnular | null>;
+  /** Guarda quién anuló la venta, cuándo y por qué. */
+  marcarAnulada(ventaId: string, motivo: string): Promise<void>;
+  /** Agrega un registro que revierte cada cobro; el cobro no se modifica. */
+  anularCobros(cobroIds: string[], datos: { motivo: string; porVenta: boolean }): Promise<void>;
+  /** Regresa al inventario, con movimientos, lo que salió con la venta. */
+  devolverExistencias(ventaId: string, nota: string): Promise<void>;
+};
+
+export type UnidadDeAnulacion = <T>(
+  trabajo: (repos: RepositoriosDeAnulacion) => Promise<T>,
 ) => Promise<T>;

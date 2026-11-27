@@ -8,6 +8,7 @@ import { exigirMiembro } from "@/modules/usuarios/infrastructure/sesion";
 import { obtenerVenta } from "@/modules/ventas/infrastructure/consultas";
 import { AccionesDeComprobante } from "@/modules/ventas/ui/acciones-comprobante";
 import { FormularioAbono } from "@/modules/ventas/ui/formulario-abono";
+import { AnularAbono, AnularVenta } from "@/modules/ventas/ui/formulario-anulacion";
 import { nombreDeMetodo } from "@/modules/ventas/ui/metodos";
 import { verDia, verFecha } from "@/shared/ui/fecha";
 
@@ -21,9 +22,12 @@ async function Comprobante({ params }: Pick<PageProps<"/ventas/[id]">, "params">
   const venta = await obtenerVenta(quien, id.data);
   if (!venta) notFound();
 
-  const titulo = `Venta #${venta.numero}${venta.estado === "anulada" ? " (anulada)" : ""}`;
+  const anulada = venta.estado === "anulada";
+  const titulo = `Venta #${venta.numero}${anulada ? " (anulada)" : ""}`;
   // El saldo solo tiene sentido en ventas vigentes con cliente.
-  const conSaldo = venta.clienteId !== null && venta.estado === "completada";
+  const conSaldo = venta.clienteId !== null && !anulada;
+  const puedeAnular = quien.rol === "admin" && !anulada;
+  const hayDevolucion = venta.devuelto !== "0.00";
   const texto = [
     quien.negocio,
     `${titulo} · ${verFecha(venta.creadoEn)}`,
@@ -33,6 +37,8 @@ async function Comprobante({ params }: Pick<PageProps<"/ventas/[id]">, "params">
     "",
     `Total: ${venta.total}`,
     ...(conSaldo ? [`Saldo pendiente: ${venta.saldo}`] : []),
+    ...(anulada ? ["VENTA ANULADA"] : []),
+    ...(hayDevolucion ? [`Devolución al cliente: ${venta.devuelto}`] : []),
     "Este comprobante no es una factura.",
   ].join("\n");
 
@@ -54,6 +60,16 @@ async function Comprobante({ params }: Pick<PageProps<"/ventas/[id]">, "params">
         )}
       </header>
 
+      {venta.anuladaEn && (
+        <div className="rounded-lg border border-red-700 p-3 text-center text-sm dark:border-red-400">
+          <p className="font-semibold">Anulada el {verFecha(venta.anuladaEn)}</p>
+          {/* El motivo es interno: no sale en el comprobante impreso. */}
+          <p className="break-words print:hidden">
+            Por {venta.anuladaPor}: {venta.motivoAnulacion}
+          </p>
+        </div>
+      )}
+
       <ul className="divide-y divide-foreground/15 border-y border-foreground/15">
         {venta.items.map((i) => (
           <li key={i.id} className="flex justify-between gap-3 py-2">
@@ -74,15 +90,38 @@ async function Comprobante({ params }: Pick<PageProps<"/ventas/[id]">, "params">
           <dd className="tabular-nums">{venta.total}</dd>
         </div>
         {venta.pagos.map((p) => (
-          <div key={p.id} className="flex justify-between gap-3 text-sm">
-            <dt>
+          <div key={p.id} className="flex flex-wrap justify-between gap-x-3 text-sm">
+            <dt className={p.anuladoEn ? "line-through opacity-60" : undefined}>
               {nombreDeMetodo[p.metodo]}
               {/* Con crédito puede haber varios pagos: la fecha los distingue. */}
               {venta.clienteId && ` · ${verDia(p.creadoEn)}`}
             </dt>
-            <dd className="tabular-nums">{p.monto}</dd>
+            <dd className={`tabular-nums ${p.anuladoEn ? "line-through opacity-60" : ""}`}>
+              {p.monto}
+            </dd>
+            {/* Los anulados con la venta ya se explican arriba. */}
+            {p.anuladoEn && !p.porVenta && (
+              <dd className="w-full break-words opacity-70">
+                Anulado
+                <span className="print:hidden">
+                  {" "}
+                  el {verDia(p.anuladoEn)} por {p.anuladoPor}: {p.motivoAnulacion}
+                </span>
+              </dd>
+            )}
+            {puedeAnular && p.esAbono && !p.anuladoEn && (
+              <dd className="flex w-full flex-col items-end py-1 print:hidden">
+                <AnularAbono ventaId={venta.id} abonoId={p.id} monto={p.monto} />
+              </dd>
+            )}
           </div>
         ))}
+        {hayDevolucion && (
+          <div className="flex justify-between border-t border-foreground/15 pt-1 font-semibold">
+            <dt>Devolución al cliente</dt>
+            <dd className="tabular-nums">{venta.devuelto}</dd>
+          </div>
+        )}
         {conSaldo && (
           <div className="flex justify-between border-t border-foreground/15 pt-1 font-semibold">
             <dt>Saldo pendiente</dt>
@@ -99,6 +138,11 @@ async function Comprobante({ params }: Pick<PageProps<"/ventas/[id]">, "params">
       <Link href="/ventas/nueva" className="py-2 text-center font-medium underline print:hidden">
         Nueva venta
       </Link>
+      {puedeAnular && (
+        <div className="flex flex-col border-t border-foreground/15 pt-4 print:hidden">
+          <AnularVenta key={venta.id} ventaId={venta.id} devolucion={venta.cobrado} />
+        </div>
+      )}
     </article>
   );
 }

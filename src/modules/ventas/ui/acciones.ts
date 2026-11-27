@@ -2,11 +2,18 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { exigirMiembro } from "../../usuarios/infrastructure/sesion";
+import { exigirAdmin, exigirMiembro } from "../../usuarios/infrastructure/sesion";
+import {
+  anularAbono,
+  anularVenta,
+  type AnulacionDeAbono,
+  type AnulacionDeVenta,
+} from "../application/anular";
 import type { VentaRegistrada } from "../application/puertos";
 import { registrarAbono, type NuevoAbono } from "../application/registrar-abono";
 import { registrarVenta, type NuevaVenta } from "../application/registrar-venta";
 import { ReglaDeVenta } from "../domain/venta";
+import { unidadDeAnulacion } from "../infrastructure/unidad-de-anulacion";
 import { unidadDeCobro } from "../infrastructure/unidad-de-cobro";
 import { unidadDeTrabajoVentas } from "../infrastructure/unidad-de-trabajo";
 
@@ -15,7 +22,7 @@ export type Cobro =
   /** `incierto`: no se sabe si se guardó; reintentar con la misma clave no duplica. */
   | { error: string; incierto?: boolean };
 
-/** Lo que se muestra cambia con cada venta o abono. */
+/** Lo que se muestra cambia con cada venta, abono o anulación. */
 function actualizar(...rutas: string[]) {
   for (const ruta of rutas) revalidatePath(ruta, "layout");
 }
@@ -65,4 +72,36 @@ export async function accionAbonar(entrada: NuevoAbono): Promise<Abono> {
 
   actualizar("/ventas", "/clientes", "/cobros");
   return abono;
+}
+
+/** Vacío si quedó anulado, ahora o en un intento anterior: reintentar no duplica. */
+export type Anulacion = { error?: string };
+
+async function anulando(trabajo: () => Promise<unknown>): Promise<Anulacion> {
+  const rutas = ["/ventas", "/productos", "/clientes", "/cobros"];
+  try {
+    await trabajo();
+  } catch (error) {
+    if (error instanceof z.ZodError) return { error: error.issues[0].message };
+    if (error instanceof ReglaDeVenta) {
+      // Los cobros en pantalla pueden estar atrasados.
+      actualizar(...rutas);
+      return { error: error.message };
+    }
+    console.error(error);
+    return { error: "No se pudo confirmar la anulación. Reintenta: no se duplica." };
+  }
+
+  actualizar(...rutas);
+  return {};
+}
+
+export async function accionAnularVenta(entrada: AnulacionDeVenta): Promise<Anulacion> {
+  const { negocioId, miembroId } = await exigirAdmin();
+  return anulando(() => anularVenta(entrada, unidadDeAnulacion(negocioId, miembroId)));
+}
+
+export async function accionAnularAbono(entrada: AnulacionDeAbono): Promise<Anulacion> {
+  const { negocioId, miembroId } = await exigirAdmin();
+  return anulando(() => anularAbono(entrada, unidadDeAnulacion(negocioId, miembroId)));
 }

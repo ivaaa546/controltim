@@ -41,7 +41,11 @@ async function Ventas() {
                     {verFecha(v.creadoEn)} · {v.vendedor}
                   </span>
                 </span>
-                <span className="shrink-0 font-medium tabular-nums">{v.total}</span>
+                <span
+                  className={`shrink-0 font-medium tabular-nums ${v.estado === "anulada" ? "line-through opacity-60" : ""}`}
+                >
+                  {v.total}
+                </span>
               </Link>
             </li>
           ))}

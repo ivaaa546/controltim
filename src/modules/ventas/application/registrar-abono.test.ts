@@ -10,7 +10,7 @@ const OTRA_CLAVE = "0198a000-0000-7000-8000-000000000003";
 const admin: Cobrador = { miembroId: "dueño", rol: "admin" };
 
 /** Venta de 25.00 vendida por "ana", con 10.00 pagados al venderla. */
-function enMemoria(estado: EstadoDeVenta = "completada") {
+function enMemoria(estado: EstadoDeVenta = "completada", anulados = new Set<string>()) {
   const abonos = new Map<string, AbonoRegistrado>();
   const unidad: UnidadDeCobro = (trabajo) =>
     trabajo({
@@ -23,7 +23,10 @@ function enMemoria(estado: EstadoDeVenta = "completada") {
               pagado: 1000 + [...abonos.values()].reduce((suma, a) => suma + a.monto, 0),
             }
           : null,
-      buscarAbonoPorClave: async (clave) => abonos.get(clave) ?? null,
+      buscarAbonoPorClave: async (clave) => {
+        const abono = abonos.get(clave);
+        return abono ? { ...abono, anulado: anulados.has(clave) } : null;
+      },
       guardarAbono: async ({ claveIdempotencia, ...abono }) => {
         abonos.set(claveIdempotencia, abono);
       },
@@ -78,6 +81,16 @@ describe("registrarAbono", () => {
     await expect(
       registrarAbono(abono({ claveIdempotencia: OTRA_CLAVE, monto: "5.01" }), admin, unidad),
     ).rejects.toThrow("supera el saldo");
+    expect(abonos.size).toBe(1);
+  });
+
+  it("avisa al reintentar un abono que después se anuló, sin registrarlo otra vez", async () => {
+    const anulados = new Set<string>();
+    const { unidad, abonos } = enMemoria("completada", anulados);
+    await registrarAbono(abono(), admin, unidad);
+    anulados.add(CLAVE);
+
+    await expect(registrarAbono(abono(), admin, unidad)).rejects.toThrow("se anuló");
     expect(abonos.size).toBe(1);
   });
 

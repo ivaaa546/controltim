@@ -45,6 +45,9 @@ export async function registrarAbono(
       if (!esElMismo) {
         throw new ReglaDeVenta("Ese abono ya se registró con otros datos. Recarga la página.");
       }
+      if (anterior.anulado) {
+        throw new ReglaDeVenta("Ese abono ya se había registrado y después se anuló.");
+      }
       return { saldo: calcularSaldo(venta) };
     }
 

@@ -1,5 +1,17 @@
 import { sql } from "drizzle-orm";
-import { check, foreignKey, index, integer, pgEnum, pgTable, unique, uuid } from "drizzle-orm/pg-core";
+import {
+  boolean,
+  check,
+  foreignKey,
+  index,
+  integer,
+  pgEnum,
+  pgTable,
+  text,
+  timestamp,
+  unique,
+  uuid,
+} from "drizzle-orm/pg-core";
 import { aislarPorNegocio, cantidad, creadoEn, dinero, id } from "../../../shared/db/columnas";
 import { clientes } from "../../clientes/infrastructure/schema";
 import { productos } from "../../inventario/infrastructure/schema";
@@ -21,6 +33,10 @@ export const ventas = pgTable(
     claveIdempotencia: uuid("clave_idempotencia").notNull(),
     estado: estadoVenta().notNull().default("completada"),
     total: dinero("total").notNull(),
+    // Solo en ventas anuladas: cuándo, quién y por qué.
+    anuladaEn: timestamp("anulada_en", { withTimezone: true }),
+    anuladaPor: uuid("anulada_por"),
+    motivoAnulacion: text("motivo_anulacion"),
     creadoEn: creadoEn(),
   },
   (t) => [
@@ -36,7 +52,15 @@ export const ventas = pgTable(
       columns: [t.negocioId, t.clienteId],
       foreignColumns: [clientes.negocioId, clientes.id],
     }),
+    foreignKey({
+      columns: [t.negocioId, t.anuladaPor],
+      foreignColumns: [miembros.negocioId, miembros.id],
+    }),
     check("ventas_total_no_negativo", sql`${t.total} >= 0`),
+    check(
+      "ventas_anulacion_completa",
+      sql`num_nonnulls(${t.anuladaEn}, ${t.anuladaPor}, ${t.motivoAnulacion}) = case when ${t.estado} = 'anulada' then 3 else 0 end`,
+    ),
     aislarPorNegocio(),
   ],
 );
@@ -69,7 +93,7 @@ export const ventaItems = pgTable(
   ],
 );
 
-/** Lo que falte por pagar de una venta (total - pagos) es la cuenta por cobrar. */
+/** Lo que falte por pagar de una venta (total - pagos vigentes) es la cuenta por cobrar. */
 export const pagos = pgTable(
   "pagos",
   {
@@ -85,6 +109,7 @@ export const pagos = pgTable(
     creadoEn: creadoEn(),
   },
   (t) => [
+    unique().on(t.negocioId, t.id),
     unique().on(t.negocioId, t.claveIdempotencia),
     index().on(t.negocioId, t.ventaId),
     foreignKey({
@@ -96,6 +121,38 @@ export const pagos = pgTable(
       foreignColumns: [miembros.negocioId, miembros.id],
     }),
     check("pagos_monto_positivo", sql`${t.monto} > 0`),
+    aislarPorNegocio(),
+  ],
+);
+
+/**
+ * Revierte un pago sin tocarlo: mientras exista esta fila, el pago no cuenta.
+ * El pago conserva su fecha y la anulación la suya, para cuadrar la caja.
+ */
+export const anulacionesDePago = pgTable(
+  "anulaciones_de_pago",
+  {
+    id: id(),
+    negocioId: negocioId(),
+    pagoId: uuid("pago_id").notNull(),
+    /** Quién anuló. */
+    miembroId: uuid("miembro_id").notNull(),
+    motivo: text().notNull(),
+    /** `true` si se anuló junto con toda la venta. */
+    porVenta: boolean("por_venta").notNull(),
+    creadoEn: creadoEn(),
+  },
+  (t) => [
+    // Un pago se anula una sola vez.
+    unique().on(t.negocioId, t.pagoId),
+    foreignKey({
+      columns: [t.negocioId, t.pagoId],
+      foreignColumns: [pagos.negocioId, pagos.id],
+    }),
+    foreignKey({
+      columns: [t.negocioId, t.miembroId],
+      foreignColumns: [miembros.negocioId, miembros.id],
+    }),
     aislarPorNegocio(),
   ],
 );

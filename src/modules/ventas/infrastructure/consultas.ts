@@ -1,12 +1,14 @@
 import "server-only";
 import { and, asc, desc, eq, sql } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import { conNegocio } from "../../../shared/db/negocio";
 import { aCentavos, deCentavos } from "../../../shared/decimal";
 import { clientes } from "../../clientes/infrastructure/schema";
 import { productos } from "../../inventario/infrastructure/schema";
 import { miembros, user } from "../../usuarios/infrastructure/schema";
-import { calcularSaldo } from "../domain/cuenta";
-import { pagos, ventaItems, ventas } from "./schema";
+import { calcularSaldo, sumarVigentes } from "../domain/cuenta";
+import { suAnulacion, sumaVigente } from "./cobros";
+import { anulacionesDePago, pagos, ventaItems, ventas } from "./schema";
 
 /** Un administrador ve todas las ventas; un vendedor, solo las suyas. */
 export type Quien = { negocioId: string; miembroId: string; rol: "admin" | "vendedor" };
@@ -39,14 +41,27 @@ export function listarVentas(quien: Quien) {
   );
 }
 
+// Quien anula no siempre es quien vendió: se une aparte.
+const anulador = alias(miembros, "anulador");
+const usuarioAnulador = alias(user, "usuario_anulador");
+
 export function obtenerVenta(quien: Quien, ventaId: string) {
   return conNegocio(quien.negocioId, async (tx) => {
     const [venta] = await tx
-      .select({ ...resumen, clienteId: ventas.clienteId, cliente: clientes.nombre })
+      .select({
+        ...resumen,
+        clienteId: ventas.clienteId,
+        cliente: clientes.nombre,
+        anuladaEn: ventas.anuladaEn,
+        anuladaPor: usuarioAnulador.name,
+        motivoAnulacion: ventas.motivoAnulacion,
+      })
       .from(ventas)
       .innerJoin(miembros, eq(miembros.id, ventas.miembroId))
       .innerJoin(user, eq(user.id, miembros.usuarioId))
       .leftJoin(clientes, eq(clientes.id, ventas.clienteId))
+      .leftJoin(anulador, eq(anulador.id, ventas.anuladaPor))
+      .leftJoin(usuarioAnulador, eq(usuarioAnulador.id, anulador.usuarioId))
       .where(and(visibles(quien), eq(ventas.id, ventaId)));
     if (!venta) return null;
 
@@ -70,18 +85,41 @@ export function obtenerVenta(quien: Quien, ventaId: string) {
         metodo: pagos.metodo,
         monto: pagos.monto,
         creadoEn: pagos.creadoEn,
+        claveIdempotencia: pagos.claveIdempotencia,
+        anuladoEn: anulacionesDePago.creadoEn,
+        anuladoPor: usuarioAnulador.name,
+        motivoAnulacion: anulacionesDePago.motivo,
+        porVenta: anulacionesDePago.porVenta,
       })
       .from(pagos)
+      .leftJoin(anulacionesDePago, suAnulacion)
+      .leftJoin(anulador, eq(anulador.id, anulacionesDePago.miembroId))
+      .leftJoin(usuarioAnulador, eq(usuarioAnulador.id, anulador.usuarioId))
       .where(eq(pagos.ventaId, ventaId))
       .orderBy(asc(pagos.creadoEn), asc(pagos.id));
 
-    const saldo = calcularSaldo({
-      estado: venta.estado,
-      total: aCentavos(venta.total),
-      pagado: cobros.reduce((suma, pago) => suma + aCentavos(pago.monto), 0),
-    });
+    const montos = cobros.map((c) => ({
+      monto: aCentavos(c.monto),
+      anulado: c.anuladoEn !== null,
+      porVenta: c.porVenta === true,
+    }));
+    const pagado = sumarVigentes(montos);
+    const devuelto = montos.reduce((suma, c) => (c.porVenta ? suma + c.monto : suma), 0);
+    const saldo = calcularSaldo({ estado: venta.estado, total: aCentavos(venta.total), pagado });
 
-    return { ...venta, items, pagos: cobros, saldo: deCentavos(saldo) };
+    return {
+      ...venta,
+      items,
+      pagos: cobros.map(({ claveIdempotencia, ...pago }) => ({
+        ...pago,
+        esAbono: claveIdempotencia !== null,
+      })),
+      saldo: deCentavos(saldo),
+      /** Lo cobrado que sigue vigente: lo que habría que devolver al anular la venta. */
+      cobrado: deCentavos(pagado),
+      /** Lo que se anuló junto con la venta. */
+      devuelto: deCentavos(devuelto),
+    };
   });
 }
 
@@ -90,8 +128,6 @@ export function obtenerVenta(quien: Quien, ventaId: string) {
  * visibilidad que las ventas. Las anuladas no se deben.
  */
 export function listarPendientes(quien: Quien, clienteId?: string) {
-  const pagado = sql`coalesce(sum(${pagos.monto}), 0.00)`;
-
   return conNegocio(quien.negocioId, async (tx) => {
     const filas = await tx
       .select({
@@ -99,7 +135,7 @@ export function listarPendientes(quien: Quien, clienteId?: string) {
         numero: ventas.numero,
         creadoEn: ventas.creadoEn,
         total: ventas.total,
-        pagado: sql<string>`${pagado}`,
+        pagado: sumaVigente,
         clienteId: clientes.id,
         cliente: clientes.nombre,
       })
@@ -107,6 +143,7 @@ export function listarPendientes(quien: Quien, clienteId?: string) {
       // Toda venta con saldo tiene cliente.
       .innerJoin(clientes, eq(clientes.id, ventas.clienteId))
       .leftJoin(pagos, eq(pagos.ventaId, ventas.id))
+      .leftJoin(anulacionesDePago, suAnulacion)
       .where(
         and(
           visibles(quien),
@@ -115,7 +152,7 @@ export function listarPendientes(quien: Quien, clienteId?: string) {
         ),
       )
       .groupBy(ventas.id, clientes.id)
-      .having(sql`${ventas.total} > ${pagado}`)
+      .having(sql`${ventas.total} > ${sumaVigente}`)
       .orderBy(asc(ventas.creadoEn), asc(ventas.numero));
 
     return filas.map(({ total, pagado, ...venta }) => ({

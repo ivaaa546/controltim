@@ -36,12 +36,12 @@ Abre http://localhost:3000/registro y crea tu negocio.
 
 | Rol | Puede |
 |---|---|
-| Administrador | Quien registra el negocio. Gestiona vendedores, productos y existencias; edita clientes y cobra cualquier venta |
-| Vendedor | Vende, crea clientes y cobra abonos de sus ventas. Consulta productos, precios y existencias. No ve costos ni modifica productos, existencias o datos de clientes |
+| Administrador | Quien registra el negocio. Gestiona vendedores, productos y existencias; edita clientes, cobra cualquier venta y anula ventas y abonos |
+| Vendedor | Vende, crea clientes y cobra abonos de sus ventas. Consulta productos, precios y existencias. No anula, no ve costos ni modifica productos, existencias o datos de clientes |
 
 ## Inventario
 
-- Las existencias solo cambian con movimientos: entrada, conteo físico (con motivo) o venta.
+- Las existencias solo cambian con movimientos: entrada, conteo físico (con motivo), venta o anulación.
 - Un producto no se borra: se marca como no disponible.
 - El lector de código de barras USB o Bluetooth escribe en el buscador como un teclado.
 
@@ -59,9 +59,18 @@ El registro de negocios está abierto a cualquiera y no verifica el correo.
 ## Clientes y cuentas por cobrar
 
 - **Clientes:** se buscan por nombre, identificación o teléfono. Solo el nombre es obligatorio.
-- El saldo de una venta es su total menos sus pagos. Las ventas anuladas no se deben.
+- El saldo de una venta es su total menos sus pagos vigentes (no anulados). Las ventas anuladas no se deben.
 - **Por cobrar:** quién debe, cuánto y desde la venta pendiente más antigua. El vendedor ve lo de sus ventas.
 - **Abonar:** abre la venta pendiente y registra el monto. No admite más que el saldo, y reintentar tras un fallo de conexión no lo duplica.
+
+## Anulaciones
+
+Solo el administrador, desde el comprobante y siempre con un motivo. No se pueden deshacer.
+
+- **Anular venta:** los productos vuelven al inventario y se anulan todos sus cobros: ese dinero se devuelve al cliente. El comprobante muestra cuánto, quién la anuló, cuándo y por qué.
+- **Anular abono:** su monto vuelve a deberse. El dinero recibido al vender no es un abono: se devuelve anulando la venta.
+- Nada se borra ni se modifica: cada pago anulado gana un registro en `anulaciones_de_pago` con su propia fecha. La venta anulada guarda quién, cuándo y el motivo.
+- Reintentar no duplica. Si entra un abono mientras se anula una venta, se pide revisar el monto a devolver.
 
 ## Comandos
 
@@ -93,7 +102,9 @@ Las dependencias apuntan hacia el dominio. Una carpeta se crea cuando tiene cont
 - El `negocioId` sale de la sesión del usuario, nunca de un formulario.
 - Cada tabla nueva lleva `negocio_id`, la política `aislarPorNegocio()` y claves foráneas que incluyan `negocio_id`.
 - Dinero y cantidades se calculan como enteros (`src/shared/decimal.ts`).
-- Ventas, pagos y movimientos no se borran: la base de datos lo impide.
+- Ventas, pagos, anulaciones y movimientos no se borran: la base de datos lo impide.
+- Un pago cuenta solo si no tiene anulación: todo cálculo sobre pagos debe excluir los anulados (`ventas/infrastructure/cobros.ts`).
+- Revisa el SQL generado: `drizzle-kit` puede crear una clave foránea antes de la restricción única que necesita.
 - La aplicación usa `app_ventas`; solo las migraciones usan `ventas_admin`.
 
 ## Pendiente
@@ -103,5 +114,4 @@ Las dependencias apuntan hacia el dominio. Una carpeta se crea cuando tiene cont
 - Descuentos y pago combinado
 - Importar productos desde Excel y escanear con la cámara
 - Caja y reportes
-- Anulación de ventas y de abonos
 - Instalación como aplicación (PWA)

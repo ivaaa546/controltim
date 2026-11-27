@@ -1,9 +1,11 @@
 import "server-only";
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, isNotNull, sql } from "drizzle-orm";
 import { conNegocio } from "../../../shared/db/negocio";
 import { aCentavos, deCentavos } from "../../../shared/decimal";
 import type { UnidadDeCobro } from "../application/puertos";
-import { pagos, ventas } from "./schema";
+import { sumarVigentes } from "../domain/cuenta";
+import { bloquearVentaConCobros, suAnulacion } from "./cobros";
+import { anulacionesDePago, pagos } from "./schema";
 
 /** `negocioId` y `miembroId` salen de la sesión. */
 export function unidadDeCobro(negocioId: string, miembroId: string): UnidadDeCobro {
@@ -11,26 +13,20 @@ export function unidadDeCobro(negocioId: string, miembroId: string): UnidadDeCob
     conNegocio(negocioId, (tx) =>
       trabajo({
         async bloquearVenta(ventaId) {
-          const [venta] = await tx
-            .select({ miembroId: ventas.miembroId, estado: ventas.estado, total: ventas.total })
-            .from(ventas)
-            .where(and(eq(ventas.negocioId, negocioId), eq(ventas.id, ventaId)))
-            .for("update");
-          if (!venta) return null;
-
-          // Se suma después de bloquear, para ver los abonos ya confirmados.
-          const [{ pagado }] = await tx
-            .select({ pagado: sql<string>`coalesce(sum(${pagos.monto}), 0.00)` })
-            .from(pagos)
-            .where(and(eq(pagos.negocioId, negocioId), eq(pagos.ventaId, ventaId)));
-
-          return { ...venta, total: aCentavos(venta.total), pagado: aCentavos(pagado) };
+          const venta = await bloquearVentaConCobros(tx, negocioId, ventaId);
+          return venta && { ...venta, pagado: sumarVigentes(venta.cobros) };
         },
 
         async buscarAbonoPorClave(clave) {
           const [fila] = await tx
-            .select({ ventaId: pagos.ventaId, metodo: pagos.metodo, monto: pagos.monto })
+            .select({
+              ventaId: pagos.ventaId,
+              metodo: pagos.metodo,
+              monto: pagos.monto,
+              anulado: sql<boolean>`${isNotNull(anulacionesDePago.id)}`,
+            })
             .from(pagos)
+            .leftJoin(anulacionesDePago, suAnulacion)
             .where(and(eq(pagos.negocioId, negocioId), eq(pagos.claveIdempotencia, clave)));
           return fila ? { ...fila, monto: aCentavos(fila.monto) } : null;
         },

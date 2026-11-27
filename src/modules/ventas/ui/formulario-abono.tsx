@@ -15,14 +15,16 @@ export function FormularioAbono({ ventaId, saldo }: { ventaId: string; saldo: st
   const [monto, setMonto] = useState("");
   const [metodo, setMetodo] = useState<MetodoPago>("efectivo");
   const [error, setError] = useState<string | null>(null);
-  const [exito, setExito] = useState<string | false>(false);
+  // Se recuerda el saldo que dejó el abono: si luego cambia (una anulación), el aviso sobra.
+  const [registrado, setRegistrado] = useState<{ saldo: string; texto: string } | null>(null);
+  const exito = registrado?.saldo === saldo && registrado.texto;
   const [enviando, setEnviando] = useState(false);
   const [incierto, setIncierto] = useState(false);
   // Identifica este abono: si se reintenta, el servidor no lo registra dos veces.
   const clave = useRef<string | null>(null);
 
   // La página se conserva al navegar: el aviso de éxito no debe reaparecer al volver.
-  useLayoutEffect(() => () => setExito(false), []);
+  useLayoutEffect(() => () => setRegistrado(null), []);
 
   const bloqueado = enviando || incierto;
 
@@ -37,7 +39,7 @@ export function FormularioAbono({ ventaId, saldo }: { ventaId: string; saldo: st
     clave.current ??= nuevaClave();
     setEnviando(true);
     setError(null);
-    setExito(false);
+    setRegistrado(null);
     try {
       const resultado = await accionAbonar({
         claveIdempotencia: clave.current,
@@ -48,11 +50,13 @@ export function FormularioAbono({ ventaId, saldo }: { ventaId: string; saldo: st
 
       if ("saldo" in resultado) {
         limpiar();
-        setExito(
-          resultado.saldo > 0
-            ? `Abono registrado. Falta ${deCentavos(resultado.saldo)}.`
-            : "Abono registrado. La venta quedó pagada.",
-        );
+        setRegistrado({
+          saldo: deCentavos(resultado.saldo),
+          texto:
+            resultado.saldo > 0
+              ? `Abono registrado. Falta ${deCentavos(resultado.saldo)}.`
+              : "Abono registrado. La venta quedó pagada.",
+        });
       } else {
         setError(resultado.error);
         setIncierto(Boolean(resultado.incierto));
@@ -101,7 +105,7 @@ export function FormularioAbono({ ventaId, saldo }: { ventaId: string; saldo: st
             onChange={(e) => {
               setMonto(e.target.value);
               setError(null);
-              setExito(false);
+              setRegistrado(null);
             }}
             inputMode="decimal"
             autoComplete="off"
@@ -115,7 +119,7 @@ export function FormularioAbono({ ventaId, saldo }: { ventaId: string; saldo: st
           onClick={() => {
             setMonto(saldo);
             setError(null);
-            setExito(false);
+            setRegistrado(null);
           }}
           className="h-12 shrink-0 rounded-lg border border-foreground/25 px-3 text-sm font-medium disabled:opacity-50"
         >

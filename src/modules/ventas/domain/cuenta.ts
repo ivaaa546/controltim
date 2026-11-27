@@ -1,10 +1,14 @@
-/** Cuentas por cobrar. El saldo es el total de la venta menos sus pagos. Dinero en centavos. */
+/** Cuentas por cobrar. El saldo es el total de la venta menos sus pagos vigentes. Dinero en centavos. */
 import { deCentavos } from "../../../shared/decimal";
 import { ReglaDeVenta } from "./venta";
 
 export type EstadoDeVenta = "completada" | "anulada";
 
 export type Cuenta = { estado: EstadoDeVenta; total: number; pagado: number };
+
+/** Un cobro anulado deja de contar como pagado. */
+export const sumarVigentes = (cobros: { monto: number; anulado: boolean }[]) =>
+  cobros.reduce((suma, cobro) => (cobro.anulado ? suma : suma + cobro.monto), 0);
 
 /** Una venta anulada no se debe. */
 export const calcularSaldo = ({ estado, total, pagado }: Cuenta) =>
