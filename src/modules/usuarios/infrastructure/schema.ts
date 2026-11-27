@@ -2,6 +2,7 @@ import { sql } from "drizzle-orm";
 import {
   boolean,
   index,
+  integer,
   pgEnum,
   pgPolicy,
   pgTable,
@@ -79,6 +80,17 @@ export const verification = pgTable(
   },
   (t) => [index().on(t.identifier)],
 );
+
+/**
+ * Intentos recientes de ingresar, cambiar la clave o registrarse. Global como las
+ * tablas de arriba: se cuenta antes de saber de qué negocio es quien intenta.
+ */
+export const intentos = pgTable("intentos", {
+  clave: text().primaryKey(),
+  cantidad: integer().notNull(),
+  /** Cuándo empezó la ventana que se está contando. */
+  desde: fecha("desde").notNull().defaultNow(),
+});
 
 export const rolMiembro = pgEnum("rol_miembro", ["admin", "vendedor"]);
 

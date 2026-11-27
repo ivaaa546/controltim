@@ -36,7 +36,7 @@ Abre http://localhost:3000/registro y crea tu negocio.
 
 | Rol | Puede |
 |---|---|
-| Administrador | Quien registra el negocio. Gestiona vendedores, productos y existencias; edita clientes, cobra cualquier venta, anula ventas y abonos, revisa los cierres de caja y ve los reportes |
+| Administrador | Quien registra el negocio. Gestiona vendedores y sus contraseñas, productos y existencias; edita clientes, cobra cualquier venta, anula ventas y abonos, revisa los cierres de caja y ve los reportes |
 | Vendedor | Vende, crea clientes y cobra abonos de sus ventas. Abre, usa y cierra la caja. Consulta productos, precios y existencias. No anula, no ve costos ni modifica productos, existencias o datos de clientes |
 
 ## Inventario
@@ -46,7 +46,28 @@ Abre http://localhost:3000/registro y crea tu negocio.
 - El lector de código de barras USB o Bluetooth escribe en el buscador como un teclado.
 
 Cada página y acción del servidor comprueba el acceso con `exigirMiembro` o `exigirAdmin`.
-El registro de negocios está abierto a cualquiera y no verifica el correo.
+
+## Contraseñas y acceso
+
+- Mínimo 8 caracteres. Cada usuario cambia la suya en **Mi cuenta**; se cierran sus otras sesiones.
+- El administrador pone una nueva a un vendedor desde **Usuarios**; se cierran las sesiones del vendedor.
+- Si el administrador olvida la suya, quien tiene acceso al equipo la cambia (pide la nueva sin mostrarla):
+
+```bash
+npm run clave -- correo@ejemplo.com
+```
+
+- **Registro:** abierto por defecto y sin verificar el correo. Para cerrarlo, `REGISTRO_ABIERTO="no"` en `.env.local` y reinicia la aplicación.
+
+### Límite de intentos
+
+| Qué | Límite |
+|---|---|
+| Ingresar con un mismo correo | 10 cada 15 minutos; ingresar bien reinicia la cuenta |
+| Cambiar la propia contraseña | 5 cada 15 minutos |
+| Registrar negocios, en total | 5 por hora |
+
+Además, en producción Better Auth limita por dirección IP. Sin un proxy que la fije, esa dirección se puede falsificar; los límites de la tabla no dependen de ella. A cambio, alguien que conozca un correo puede bloquear su ingreso durante 15 minutos.
 
 ## Ventas
 
@@ -104,6 +125,7 @@ Solo el administrador. Periodos: hoy, ayer, 7 días, este mes, mes pasado o un r
 | `npm run build` | Compilación de producción |
 | `npm run db:generate` | Crear una migración tras cambiar un `schema.ts` |
 | `npm run db:migrate` | Aplicar migraciones |
+| `npm run clave -- correo` | Poner una contraseña nueva a una cuenta |
 
 ## Estructura
 
@@ -123,7 +145,7 @@ Las dependencias apuntan hacia el dominio. Una carpeta se crea cuando tiene cont
 
 - Los datos de un negocio se consultan dentro de `conNegocio`; Row Level Security hace el aislamiento.
 - El `negocioId` sale de la sesión del usuario, nunca de un formulario.
-- Cada tabla nueva lleva `negocio_id`, la política `aislarPorNegocio()` y claves foráneas que incluyan `negocio_id`.
+- Cada tabla nueva lleva `negocio_id`, la política `aislarPorNegocio()` y claves foráneas que incluyan `negocio_id`. Solo son globales las tablas de acceso: las de Better Auth e `intentos`.
 - Dinero y cantidades se calculan como enteros (`src/shared/decimal.ts`).
 - Ventas, pagos, anulaciones y movimientos no se borran: la base de datos lo impide.
 - Un pago cuenta solo si no tiene anulación: todo cálculo sobre pagos debe excluir los anulados (`ventas/infrastructure/cobros.ts`).
@@ -133,8 +155,7 @@ Las dependencias apuntan hacia el dominio. Una carpeta se crea cuando tiene cont
 
 ## Pendiente
 
-- Cambio y recuperación de contraseña
-- Verificación del correo y límite de intentos en el registro
+- Recuperar la contraseña y verificar el correo mediante un servicio de envío
 - Descuentos y pago combinado
 - Importar productos desde Excel y escanear con la cámara
 - Instalación como aplicación (PWA)

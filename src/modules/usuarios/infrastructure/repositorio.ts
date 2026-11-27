@@ -5,9 +5,11 @@ import { db } from "../../../shared/db/client";
 import { conNegocio } from "../../../shared/db/negocio";
 import { negocios } from "../../negocios/infrastructure/schema";
 import type { Cuentas, Membresias } from "../application/altas";
+import type { Claves } from "../application/claves";
 import { ReglaDeUsuario } from "../domain/errores";
+import { claveDeIntentos } from "../domain/intentos";
 import { auth } from "./auth";
-import { miembros, session, user } from "./schema";
+import { account, intentos, miembros, session, user } from "./schema";
 
 const buscarPorCorreo = async (correo: string) => {
   const [fila] = await db().select({ id: user.id }).from(user).where(eq(user.email, correo));
@@ -47,6 +49,41 @@ export const membresias: Membresias = {
     await conNegocio(negocioId, (tx) =>
       tx.insert(miembros).values({ negocioId, usuarioId, rol: "vendedor" }),
     );
+  },
+};
+
+export const claves: Claves = {
+  async restablecerDeVendedor(negocioId, miembroId, clave) {
+    // El mismo cifrado que usa Better Auth al ingresar.
+    const cifrada = await (await auth().$context).password.hash(clave);
+
+    await conNegocio(negocioId, async (tx) => {
+      const [vendedor] = await tx
+        .select({ usuarioId: miembros.usuarioId, correo: user.email })
+        .from(miembros)
+        .innerJoin(user, eq(user.id, miembros.usuarioId))
+        .where(
+          and(
+            eq(miembros.negocioId, negocioId),
+            eq(miembros.id, miembroId),
+            eq(miembros.rol, "vendedor"),
+          ),
+        );
+      if (!vendedor) throw new ReglaDeUsuario("No se encontró al vendedor");
+
+      const cambiadas = await tx
+        .update(account)
+        .set({ password: cifrada, updatedAt: new Date() })
+        .where(and(eq(account.userId, vendedor.usuarioId), eq(account.providerId, "credential")))
+        .returning({ id: account.id });
+      if (cambiadas.length === 0) throw new ReglaDeUsuario("El vendedor no tiene contraseña");
+
+      await tx.delete(session).where(eq(session.userId, vendedor.usuarioId));
+      // Si estaba bloqueado por intentar demasiado, puede entrar con la nueva.
+      await tx
+        .delete(intentos)
+        .where(eq(intentos.clave, claveDeIntentos("ingreso", vendedor.correo)));
+    });
   },
 };
 

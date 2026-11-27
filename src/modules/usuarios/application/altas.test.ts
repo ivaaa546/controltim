@@ -8,6 +8,7 @@ function dependencias() {
       crearNegocioConAdmin: vi.fn(async () => {}),
       agregarVendedor: vi.fn(async () => {}),
     },
+    registro: { abierto: vi.fn(() => true), permitir: vi.fn(async () => true) },
   };
 }
 
@@ -33,6 +34,30 @@ describe("altas de usuarios", () => {
     deps.membresias.agregarVendedor.mockRejectedValue(new Error("fallo"));
     await expect(crearVendedor("n1", datos, deps)).rejects.toThrow("fallo");
     expect(deps.cuentas.eliminar).toHaveBeenCalledWith("u1");
+  });
+
+  it("no registra negocios con el registro cerrado", async () => {
+    const deps = dependencias();
+    deps.registro.abierto.mockReturnValue(false);
+    await expect(registrarNegocio({ ...datos, negocio: "Tienda" }, deps)).rejects.toThrow(
+      "cerrado",
+    );
+    expect(deps.cuentas.crear).not.toHaveBeenCalled();
+  });
+
+  it("frena cuando se crearon demasiadas cuentas", async () => {
+    const deps = dependencias();
+    deps.registro.permitir.mockResolvedValue(false);
+    await expect(registrarNegocio({ ...datos, negocio: "Tienda" }, deps)).rejects.toThrow(
+      "demasiadas",
+    );
+    expect(deps.cuentas.crear).not.toHaveBeenCalled();
+  });
+
+  it("no gasta intentos de registro con datos no válidos", async () => {
+    const deps = dependencias();
+    await expect(registrarNegocio({ ...datos, negocio: "" }, deps)).rejects.toThrow();
+    expect(deps.registro.permitir).not.toHaveBeenCalled();
   });
 
   it("no crea nada con datos no válidos", async () => {

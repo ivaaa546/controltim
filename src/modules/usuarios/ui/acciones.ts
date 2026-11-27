@@ -3,8 +3,15 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { crearVendedor, registrarNegocio } from "../application/altas";
+import { restablecerClave } from "../application/claves";
 import { ReglaDeUsuario } from "../domain/errores";
-import { cambiarEstadoDeVendedor, cuentas, membresias } from "../infrastructure/repositorio";
+import { registro } from "../infrastructure/registro";
+import {
+  cambiarEstadoDeVendedor,
+  claves,
+  cuentas,
+  membresias,
+} from "../infrastructure/repositorio";
 import { exigirAdmin } from "../infrastructure/sesion";
 
 export type Resultado = {
@@ -29,7 +36,7 @@ function fallo(error: unknown, formulario: FormData): Resultado {
 
 export async function accionRegistrar(_: Resultado, formulario: FormData): Promise<Resultado> {
   try {
-    await registrarNegocio(Object.fromEntries(formulario), { cuentas, membresias });
+    await registrarNegocio(Object.fromEntries(formulario), { cuentas, membresias, registro });
     return { correcto: true };
   } catch (error) {
     return fallo(error, formulario);
@@ -47,6 +54,20 @@ export async function accionCrearVendedor(
     return fallo(error, formulario);
   }
   revalidatePath("/usuarios");
+  return { correcto: true };
+}
+
+export async function accionRestablecerClave(
+  miembroId: string,
+  _: Resultado,
+  formulario: FormData,
+): Promise<Resultado> {
+  const { negocioId } = await exigirAdmin();
+  try {
+    await restablecerClave(negocioId, { miembroId, clave: formulario.get("clave") }, claves);
+  } catch (error) {
+    return fallo(error, formulario);
+  }
   return { correcto: true };
 }
 

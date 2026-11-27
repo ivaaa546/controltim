@@ -14,6 +14,9 @@ async function Encabezado() {
           <p className="truncate text-sm opacity-70">
             {nombre} · {rol === "admin" ? "Administrador" : "Vendedor"}
           </p>
+          <Link href="/cuenta" className="text-sm underline">
+            Mi cuenta
+          </Link>
         </div>
         <BotonSalir />
       </div>

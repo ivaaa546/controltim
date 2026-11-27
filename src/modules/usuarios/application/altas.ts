@@ -1,12 +1,16 @@
 import { z } from "zod";
+import { LARGO_MAXIMO, LARGO_MINIMO } from "../domain/clave";
+import { ReglaDeUsuario } from "../domain/errores";
+
+export const clave = z
+  .string()
+  .min(LARGO_MINIMO, `La contraseña necesita al menos ${LARGO_MINIMO} caracteres`)
+  .max(LARGO_MAXIMO, "La contraseña es demasiado larga");
 
 const cuenta = z.object({
   nombre: z.string().trim().min(2, "Escribe el nombre").max(80, "El nombre es demasiado largo"),
   correo: z.string().trim().toLowerCase().pipe(z.email("Correo no válido")),
-  clave: z
-    .string()
-    .min(8, "La contraseña necesita al menos 8 caracteres")
-    .max(128, "La contraseña es demasiado larga"),
+  clave,
 });
 
 export const nuevoNegocio = cuenta.extend({
@@ -32,6 +36,13 @@ export type Membresias = {
   agregarVendedor(negocioId: string, usuarioId: string): Promise<void>;
 };
 
+/** Quién puede registrar un negocio nuevo desde la pantalla pública. */
+export type Registro = {
+  abierto(): boolean;
+  /** Cuenta una creación; `false` si ya van demasiadas. */
+  permitir(): Promise<boolean>;
+};
+
 type Dependencias = { cuentas: Cuentas; membresias: Membresias };
 
 /** Si falla la membresía, se elimina la cuenta para no dejar usuarios sin negocio. */
@@ -49,8 +60,16 @@ async function crearCuentaCon(
   }
 }
 
-export async function registrarNegocio(entrada: unknown, { cuentas, membresias }: Dependencias) {
+export async function registrarNegocio(
+  entrada: unknown,
+  { cuentas, membresias, registro }: Dependencias & { registro: Registro },
+) {
+  if (!registro.abierto()) throw new ReglaDeUsuario("El registro de negocios está cerrado");
   const { negocio, ...datos } = nuevoNegocio.parse(entrada);
+  // Se cuenta con los datos ya válidos: un error al escribir no gasta intentos.
+  if (!(await registro.permitir())) {
+    throw new ReglaDeUsuario("Se crearon demasiadas cuentas. Inténtalo más tarde.");
+  }
   await crearCuentaCon(datos, cuentas, (id) => membresias.crearNegocioConAdmin(negocio, id));
 }
 

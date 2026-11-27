@@ -42,7 +42,8 @@ export const exigirMiembro = cache(async () => {
   const membresia = await buscarMembresia(datos.user.id);
   if (!membresia?.activo) redirect("/sin-acceso");
 
-  return { ...membresia, usuarioId: datos.user.id, nombre: datos.user.name };
+  const { id: usuarioId, name: nombre, email: correo } = datos.user;
+  return { ...membresia, usuarioId, nombre, correo };
 });
 
 export async function exigirAdmin() {
