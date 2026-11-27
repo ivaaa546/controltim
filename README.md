@@ -36,7 +36,7 @@ Abre http://localhost:3000/registro y crea tu negocio.
 
 | Rol | Puede |
 |---|---|
-| Administrador | Quien registra el negocio. Gestiona vendedores, productos y existencias; edita clientes, cobra cualquier venta, anula ventas y abonos y revisa los cierres de caja |
+| Administrador | Quien registra el negocio. Gestiona vendedores, productos y existencias; edita clientes, cobra cualquier venta, anula ventas y abonos, revisa los cierres de caja y ve los reportes |
 | Vendedor | Vende, crea clientes y cobra abonos de sus ventas. Abre, usa y cierra la caja. Consulta productos, precios y existencias. No anula, no ve costos ni modifica productos, existencias o datos de clientes |
 
 ## Inventario
@@ -84,6 +84,17 @@ Solo el administrador, desde el comprobante y siempre con un motivo. No se puede
 - Nada se borra ni se modifica: cada pago anulado gana un registro en `anulaciones_de_pago` con su propia fecha. La venta anulada guarda quién, cuándo y el motivo.
 - Reintentar no duplica. Si entra un abono mientras se anula una venta, se pide revisar el monto a devolver.
 
+## Reportes
+
+Solo el administrador. Periodos: hoy, ayer, 7 días, este mes, mes pasado o un rango de fechas. Se imprimen o guardan como PDF desde el navegador.
+
+- **Ventas:** total y número de ventas del periodo, cuánto falta cobrar de ellas y las anuladas.
+- **Dinero cobrado:** pagos recibidos en el periodo por forma de pago, con abonos de ventas anteriores. No resta gastos: para el efectivo está la caja.
+- **Ganancia:** lo vendido menos el costo que tenía cada producto al venderlo. Sin costo registrado, sale mayor de lo real.
+- **Productos:** los de mayor importe en el periodo, los que están por agotarse y el valor del inventario. El inventario es el de hoy.
+- Una venta o un pago anulado deja de contar en la fecha en que se registró: un reporte pasado puede cambiar.
+- Los días son los de `ZONA_HORARIA`; si está vacía, los del servidor.
+
 ## Comandos
 
 | Comando | Para qué |
@@ -126,5 +137,4 @@ Las dependencias apuntan hacia el dominio. Una carpeta se crea cuando tiene cont
 - Verificación del correo y límite de intentos en el registro
 - Descuentos y pago combinado
 - Importar productos desde Excel y escanear con la cámara
-- Reportes
 - Instalación como aplicación (PWA)

@@ -40,9 +40,14 @@ async function Encabezado() {
           Por cobrar
         </Link>
         {rol === "admin" && (
-          <Link href="/usuarios" className="py-2 underline-offset-4 hover:underline">
-            Usuarios
-          </Link>
+          <>
+            <Link href="/reportes" className="py-2 underline-offset-4 hover:underline">
+              Reportes
+            </Link>
+            <Link href="/usuarios" className="py-2 underline-offset-4 hover:underline">
+              Usuarios
+            </Link>
+          </>
         )}
       </nav>
     </>

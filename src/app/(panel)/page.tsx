@@ -9,29 +9,24 @@ const modulos = [
   { nombre: "Clientes", ruta: "/clientes" },
   { nombre: "Por cobrar", ruta: "/cobros" },
   { nombre: "Caja", ruta: "/caja" },
-  { nombre: "Reportes" },
+  { nombre: "Reportes", ruta: "/reportes", soloAdmin: true },
 ];
 
-const tarjeta = "block h-full rounded-lg border border-foreground/15 p-4";
-
 async function Modulos() {
-  await exigirMiembro();
+  const { rol } = await exigirMiembro();
+  const visibles = modulos.filter((modulo) => rol === "admin" || !modulo.soloAdmin);
 
   return (
     <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-      {modulos.map(({ nombre, ruta }) => (
+      {visibles.map(({ nombre, ruta }) => (
         <li key={nombre}>
-          {ruta ? (
-            <Link href={ruta} className={`${tarjeta} hover:bg-foreground/5`}>
-              <h2 className="font-medium">{nombre}</h2>
-              <p className="text-sm underline">Abrir</p>
-            </Link>
-          ) : (
-            <div className={tarjeta}>
-              <h2 className="font-medium">{nombre}</h2>
-              <p className="text-sm opacity-60">Pendiente</p>
-            </div>
-          )}
+          <Link
+            href={ruta}
+            className="block h-full rounded-lg border border-foreground/15 p-4 hover:bg-foreground/5"
+          >
+            <h2 className="font-medium">{nombre}</h2>
+            <p className="text-sm underline">Abrir</p>
+          </Link>
         </li>
       ))}
     </ul>
