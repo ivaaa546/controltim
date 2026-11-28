@@ -22,6 +22,14 @@ export const correoDeConfirmacion = (url: string) =>
     "24 horas",
   );
 
+export const correoDeCambio = (url: string) =>
+  mensaje(
+    "Confirma tu correo nuevo en ControlTim",
+    "Abre este enlace para ingresar desde ahora con esta dirección:",
+    url,
+    "24 horas",
+  );
+
 export const correoDeRecuperacion = (url: string) =>
   mensaje(
     "Cambia tu contraseña de ControlTim",

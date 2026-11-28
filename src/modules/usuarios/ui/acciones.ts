@@ -1,23 +1,28 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { headers } from "next/headers";
 import { z } from "zod";
+import { correoActivado } from "../../../shared/correo/enviar";
 import { crearVendedor, registrarNegocio } from "../application/altas";
 import { restablecerClave } from "../application/claves";
+import { cambiarCorreo } from "../application/correo";
 import { ReglaDeUsuario } from "../domain/errores";
+import { contador } from "../infrastructure/intentos";
 import { registro } from "../infrastructure/registro";
 import {
   cambiarEstadoDeVendedor,
   claves,
+  correoPropio,
   cuentas,
   membresias,
 } from "../infrastructure/repositorio";
-import { exigirAdmin } from "../infrastructure/sesion";
+import { exigirAdmin, exigirMiembro } from "../infrastructure/sesion";
 
 export type Resultado = {
   error?: string;
   correcto?: boolean;
-  /** Al registrarse: falta abrir el enlace enviado a este correo. */
+  /** Al registrarse o cambiar el correo: falta abrir el enlace enviado a este. */
   confirmar?: string;
   /** Se devuelven para no borrar el formulario tras un error. Nunca la contraseña. */
   valores?: Record<string, string>;
@@ -71,6 +76,22 @@ export async function accionRestablecerClave(
   } catch (error) {
     return fallo(error, formulario);
   }
+  return { correcto: true };
+}
+
+export async function accionCambiarCorreo(formulario: FormData): Promise<Resultado> {
+  const quien = await exigirMiembro();
+  try {
+    const { correo, confirmar } = await cambiarCorreo(quien, Object.fromEntries(formulario), {
+      propio: correoPropio(quien.usuarioId, await headers()),
+      contador,
+      confirmar: correoActivado(),
+    });
+    if (confirmar) return { correcto: true, confirmar: correo };
+  } catch (error) {
+    return fallo(error, formulario);
+  }
+  revalidatePath("/", "layout");
   return { correcto: true };
 }
 

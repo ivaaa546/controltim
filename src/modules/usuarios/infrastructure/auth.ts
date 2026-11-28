@@ -9,8 +9,11 @@ import { LARGO_MAXIMO, LARGO_MINIMO } from "../domain/clave";
 import { claveDeIntentos, permitirIntento } from "../domain/intentos";
 import { claveCoincide, hashDeClave } from "./hash-de-clave.mjs";
 import { contador } from "./intentos";
-import { correoDeConfirmacion, correoDeRecuperacion } from "./mensajes";
+import { correoDeCambio, correoDeConfirmacion, correoDeRecuperacion } from "./mensajes";
 import { account, session, user, verification } from "./schema";
+
+/** A dónde lleva el enlace que confirma un cambio de correo. */
+export const DESTINO_DEL_CAMBIO = "/cuenta?correo=confirmado";
 
 const demasiados = () =>
   new APIError("TOO_MANY_REQUESTS", { message: "Demasiados intentos" });
@@ -90,15 +93,20 @@ function crearAuth() {
       expiresIn: 60 * 60 * 24,
       sendVerificationEmail: conCorreo
         ? async ({ user: persona, url }) => {
+            // En un cambio de correo, `persona.email` ya es la dirección nueva.
             const enlace = new URL(url);
-            enlace.searchParams.set("callbackURL", "/ingresar?verificado=1");
-            enviarCorreo({ para: persona.email, ...correoDeConfirmacion(enlace.toString()) });
+            const esCambio = enlace.searchParams.get("callbackURL") === DESTINO_DEL_CAMBIO;
+            if (!esCambio) enlace.searchParams.set("callbackURL", "/ingresar?verificado=1");
+            const mensaje = esCambio ? correoDeCambio : correoDeConfirmacion;
+            enviarCorreo({ para: persona.email, ...mensaje(enlace.toString()) });
           }
         : undefined,
     },
+    user: { changeEmail: { enabled: true } },
     hooks: { before: antes, after: despues },
-    // Las cuentas solo se crean desde el servidor, junto con su membresía.
-    disabledPaths: ["/sign-up/email"],
+    // Solo desde el servidor: las cuentas se crean junto con su membresía, y
+    // cambiar el correo exige la contraseña, que Better Auth no pide por su cuenta.
+    disabledPaths: ["/sign-up/email", "/change-email"],
   });
 }
 

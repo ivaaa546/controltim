@@ -1,14 +1,16 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
+import { APIError } from "better-auth/api";
 import { and, asc, eq } from "drizzle-orm";
 import { db } from "../../../shared/db/client";
 import { conNegocio } from "../../../shared/db/negocio";
 import { negocios } from "../../negocios/infrastructure/schema";
 import type { Cuentas, Membresias } from "../application/altas";
 import type { Claves } from "../application/claves";
+import type { CorreoPropio } from "../application/correo";
 import { ReglaDeUsuario } from "../domain/errores";
 import { claveDeIntentos } from "../domain/intentos";
-import { auth } from "./auth";
+import { auth, DESTINO_DEL_CAMBIO } from "./auth";
 import { account, intentos, miembros, session, user } from "./schema";
 
 const buscarPorCorreo = async (correo: string) => {
@@ -46,6 +48,37 @@ export const cuentas: Cuentas = {
       .catch((error) => console.error("No se pidió la confirmación:", error.message));
   },
 };
+
+/** Actúa sobre la cuenta de la sesión que viene en `cabeceras`. */
+export const correoPropio = (usuarioId: string, cabeceras: Headers): CorreoPropio => ({
+  async claveEsCorrecta(password) {
+    try {
+      await auth().api.verifyPassword({ body: { password }, headers: cabeceras });
+      return true;
+    } catch (error) {
+      if (error instanceof APIError && error.body?.code === "INVALID_PASSWORD") return false;
+      throw error;
+    }
+  },
+
+  async estaRegistrado(correo) {
+    return Boolean(await buscarPorCorreo(correo));
+  },
+
+  async cambiar(correo) {
+    await db()
+      .update(user)
+      .set({ email: correo, emailVerified: true, updatedAt: new Date() })
+      .where(eq(user.id, usuarioId));
+  },
+
+  async pedirConfirmacion(correo) {
+    await auth().api.changeEmail({
+      body: { newEmail: correo, callbackURL: DESTINO_DEL_CAMBIO },
+      headers: cabeceras,
+    });
+  },
+});
 
 export const membresias: Membresias = {
   async crearNegocioConAdmin(nombre, usuarioId) {

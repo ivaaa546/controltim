@@ -7,9 +7,11 @@ export const clave = z
   .min(LARGO_MINIMO, `La contraseña necesita al menos ${LARGO_MINIMO} caracteres`)
   .max(LARGO_MAXIMO, "La contraseña es demasiado larga");
 
+export const correo = z.string().trim().toLowerCase().pipe(z.email("Correo no válido"));
+
 const cuenta = z.object({
   nombre: z.string().trim().min(2, "Escribe el nombre").max(80, "El nombre es demasiado largo"),
-  correo: z.string().trim().toLowerCase().pipe(z.email("Correo no válido")),
+  correo,
   clave,
 });
 

@@ -2,7 +2,7 @@
 export const reglas = {
   /** Por correo: no depende de la dirección desde la que se intente. */
   ingreso: { maximo: 10, minutos: 15 },
-  /** Por usuario: comprobar la contraseña actual con una sesión abierta. */
+  /** Por usuario: comprobar la contraseña actual para cambiarla o cambiar el correo. */
   cambio: { maximo: 5, minutos: 15 },
   /** Por correo: enlaces enviados, para no llenar un buzón ajeno. */
   correo: { maximo: 3, minutos: 60 },

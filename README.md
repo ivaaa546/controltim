@@ -68,6 +68,7 @@ Cada página y acción del servidor comprueba el acceso con `exigirMiembro` o `e
 
 - Mínimo 8 caracteres. Cada usuario cambia la suya en **Mi cuenta**; se cierran sus otras sesiones.
 - Se guardan con Argon2id. Las anteriores, guardadas con scrypt, siguen sirviendo y pasan a Argon2id cuando se cambian.
+- Cada usuario cambia su correo en **Mi cuenta**, con su contraseña actual. Con correo configurado, se envía un enlace a la dirección nueva y el cambio ocurre al abrirlo (vence en 24 horas); sin él, es inmediato.
 - El administrador pone una nueva a un vendedor desde **Usuarios**; se cierran las sesiones del vendedor.
 - Si el administrador olvida la suya, quien tiene acceso al equipo la cambia (pide la nueva sin mostrarla):
 
@@ -92,7 +93,7 @@ Opcional. Se activa con `SMTP_HOST`, `CORREO_REMITENTE` y `BETTER_AUTH_URL` en `
 | Qué | Límite |
 |---|---|
 | Ingresar con un mismo correo | 10 cada 15 minutos; ingresar bien reinicia la cuenta |
-| Cambiar la propia contraseña | 5 cada 15 minutos |
+| Cambiar la propia contraseña o correo (juntos) | 5 cada 15 minutos |
 | Registrar negocios, en total | 5 por hora |
 | Enlaces enviados a un mismo correo | 3 por hora |
 
