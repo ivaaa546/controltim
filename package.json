@@ -32,7 +32,7 @@
   "devDependencies": {
     "@next/env": "^16.4.6",
     "@tailwindcss/turbopack": "4.3.3",
-    "@types/node": "^22.20.7",
+    "@types/node": "^26.6.11",
     "@types/pg": "^8.23.1",
     "@types/react": "^19",
     "@types/react-dom": "^19",
@@ -44,6 +44,6 @@
     "vitest": "^5.1.2"
   },
   "engines": {
-    "node": ">=22"
+    "node": ">=26"
   }
 }
