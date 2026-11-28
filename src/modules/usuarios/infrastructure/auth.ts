@@ -2,10 +2,13 @@ import "server-only";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { APIError, createAuthMiddleware, getSessionFromCtx } from "better-auth/api";
+import { eq } from "drizzle-orm";
+import { correoActivado, enviarCorreo } from "../../../shared/correo/enviar";
 import { db } from "../../../shared/db/client";
 import { LARGO_MAXIMO, LARGO_MINIMO } from "../domain/clave";
 import { claveDeIntentos, permitirIntento } from "../domain/intentos";
 import { contador } from "./intentos";
+import { correoDeConfirmacion, correoDeRecuperacion } from "./mensajes";
 import { account, session, user, verification } from "./schema";
 
 const demasiados = () =>
@@ -25,6 +28,10 @@ const antes = createAuthMiddleware(async (ctx) => {
   if (ctx.path === "/sign-in/email") {
     const correo = correoDe(ctx.body);
     if (correo && !(await permitirIntento(contador, "ingreso", correo))) throw demasiados();
+  }
+  if (ctx.path === "/request-password-reset" || ctx.path === "/send-verification-email") {
+    const correo = correoDe(ctx.body);
+    if (correo && !(await permitirIntento(contador, "correo", correo))) throw demasiados();
   }
   if (ctx.path === "/change-password") {
     const sesion = await getSessionFromCtx(ctx);
@@ -46,6 +53,8 @@ function crearAuth() {
     throw new Error("BETTER_AUTH_SECRET en .env.local debe tener al menos 32 caracteres");
   }
 
+  const conCorreo = correoActivado();
+
   return betterAuth({
     secret,
     baseURL: process.env.BETTER_AUTH_URL,
@@ -58,6 +67,32 @@ function crearAuth() {
       autoSignIn: false,
       minPasswordLength: LARGO_MINIMO,
       maxPasswordLength: LARGO_MAXIMO,
+      // Las cuentas creadas sin correo, o por el administrador, ya quedan confirmadas.
+      requireEmailVerification: conCorreo,
+      revokeSessionsOnPasswordReset: true,
+      resetPasswordTokenExpiresIn: 60 * 60,
+      sendResetPassword: conCorreo
+        ? async ({ user: persona, url }) => {
+            enviarCorreo({ para: persona.email, ...correoDeRecuperacion(url) });
+          }
+        : undefined,
+      // Quien abrió el enlace es dueño del correo; y ya puede ingresar.
+      onPasswordReset: async ({ user: persona }) => {
+        await db().update(user).set({ emailVerified: true }).where(eq(user.id, persona.id));
+        await contador.olvidar(claveDeIntentos("ingreso", persona.email));
+      },
+    },
+    emailVerification: {
+      sendOnSignUp: false,
+      sendOnSignIn: true,
+      expiresIn: 60 * 60 * 24,
+      sendVerificationEmail: conCorreo
+        ? async ({ user: persona, url }) => {
+            const enlace = new URL(url);
+            enlace.searchParams.set("callbackURL", "/ingresar?verificado=1");
+            enviarCorreo({ para: persona.email, ...correoDeConfirmacion(enlace.toString()) });
+          }
+        : undefined,
     },
     hooks: { before: antes, after: despues },
     // Las cuentas solo se crean desde el servidor, junto con su membresía.

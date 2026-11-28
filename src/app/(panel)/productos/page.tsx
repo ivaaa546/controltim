@@ -61,12 +61,20 @@ async function Productos({ searchParams }: Pick<PageProps<"/productos">, "search
       </Form>
 
       {esAdmin && (
-        <Link
-          href="/productos/nuevo"
-          className="flex h-12 items-center justify-center rounded-lg border border-foreground/25 px-4 font-medium sm:self-start"
-        >
-          Nuevo producto
-        </Link>
+        <div className="grid grid-cols-2 gap-2 sm:flex">
+          {[
+            ["/productos/nuevo", "Nuevo producto"],
+            ["/productos/importar", "Importar Excel"],
+          ].map(([ruta, nombre]) => (
+            <Link
+              key={ruta}
+              href={ruta}
+              className="flex h-12 items-center justify-center rounded-lg border border-foreground/25 px-4 font-medium"
+            >
+              {nombre}
+            </Link>
+          ))}
+        </div>
       )}
 
       {lista.length === 0 ? (

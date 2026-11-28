@@ -17,6 +17,8 @@ import { exigirAdmin } from "../infrastructure/sesion";
 export type Resultado = {
   error?: string;
   correcto?: boolean;
+  /** Al registrarse: falta abrir el enlace enviado a este correo. */
+  confirmar?: string;
   /** Se devuelven para no borrar el formulario tras un error. Nunca la contraseña. */
   valores?: Record<string, string>;
 };
@@ -36,8 +38,9 @@ function fallo(error: unknown, formulario: FormData): Resultado {
 
 export async function accionRegistrar(_: Resultado, formulario: FormData): Promise<Resultado> {
   try {
-    await registrarNegocio(Object.fromEntries(formulario), { cuentas, membresias, registro });
-    return { correcto: true };
+    const datos = Object.fromEntries(formulario);
+    const { confirmar } = await registrarNegocio(datos, { cuentas, membresias, registro });
+    return { correcto: true, confirmar: confirmar ? String(datos.correo).trim() : undefined };
   } catch (error) {
     return fallo(error, formulario);
   }

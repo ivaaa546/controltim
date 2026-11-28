@@ -2,6 +2,7 @@ import "server-only";
 import { and, asc, desc, eq, ilike, or, sql } from "drizzle-orm";
 import { conNegocio, type Transaccion } from "../../../shared/db/negocio";
 import { aMilesimas, deMilesimas } from "../../../shared/decimal";
+import type { RepositorioDeImportacion } from "../application/importar-productos";
 import type { DatosDeProducto, ProductoNuevo } from "../application/productos";
 import type { UnidadDeInventario } from "../application/registrar-movimiento";
 import { ReglaDeInventario } from "../domain/movimiento";
@@ -163,6 +164,59 @@ export async function crearProducto(negocioId: string, datos: ProductoNuevo) {
       });
     }
   }).catch(traducirDuplicado);
+}
+
+/** `negocioId` sale de la sesión. */
+export function importacion(negocioId: string): RepositorioDeImportacion {
+  return {
+    crearLosNuevos: (nuevos) =>
+      conNegocio(negocioId, async (tx) => {
+        const categorias = new Map<string, string | null>();
+        for (const { categoria } of nuevos) {
+          if (categoria && !categorias.has(categoria)) {
+            categorias.set(categoria, await idDeCategoria(tx, negocioId, categoria));
+          }
+        }
+
+        // Un código o un código de barras ya usado se salta sin modificar nada.
+        const creados = await tx
+          .insert(productos)
+          .values(
+            nuevos.map((nuevo) => ({
+              negocioId,
+              categoriaId: nuevo.categoria ? categorias.get(nuevo.categoria) : null,
+              codigo: nuevo.codigo,
+              codigoBarras: nuevo.codigoBarras,
+              nombre: nuevo.nombre,
+              unidad: nuevo.unidad,
+              costo: nuevo.costo,
+              precio: nuevo.precio,
+              stockMinimo: nuevo.stockMinimo,
+            })),
+          )
+          .onConflictDoNothing()
+          .returning({ id: productos.id, codigo: productos.codigo });
+
+        const porCodigo = new Map(nuevos.map((nuevo) => [nuevo.codigo, nuevo]));
+        const entradas = creados.flatMap(({ id, codigo }) => {
+          const cantidad = porCodigo.get(codigo)!.existenciasIniciales;
+          return aMilesimas(cantidad) > 0
+            ? [
+                {
+                  negocioId,
+                  productoId: id,
+                  tipo: "entrada" as const,
+                  cantidad,
+                  nota: "Importado desde Excel",
+                },
+              ]
+            : [];
+        });
+        if (entradas.length > 0) await tx.insert(movimientosInventario).values(entradas);
+
+        return creados.map((creado) => creado.codigo);
+      }),
+  };
 }
 
 export async function actualizarProducto(

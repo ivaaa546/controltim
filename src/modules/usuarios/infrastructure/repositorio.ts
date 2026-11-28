@@ -34,6 +34,17 @@ export const cuentas: Cuentas = {
   async eliminar(usuarioId) {
     await db().delete(user).where(eq(user.id, usuarioId));
   },
+
+  async confirmar(usuarioId) {
+    await db().update(user).set({ emailVerified: true }).where(eq(user.id, usuarioId));
+  },
+
+  async pedirConfirmacion(correo) {
+    // Si falla, la cuenta ya existe: al intentar ingresar se envía otro enlace.
+    await auth()
+      .api.sendVerificationEmail({ body: { email: correo } })
+      .catch((error) => console.error("No se pidió la confirmación:", error.message));
+  },
 };
 
 export const membresias: Membresias = {

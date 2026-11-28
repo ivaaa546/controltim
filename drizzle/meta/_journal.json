@@ -64,6 +64,13 @@
       "when": 1795809955236,
       "tag": "0008_descuentos",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1795832101098,
+      "tag": "0009_correos_confirmados",
+      "breakpoints": true
     }
   ]
 }

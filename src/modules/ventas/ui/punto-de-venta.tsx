@@ -29,6 +29,7 @@ import {
 import { Descuento, sinDescuento } from "./descuento";
 import { PagoCombinado } from "./pago-combinado";
 import { nuevaClave } from "../../../shared/ui/clave";
+import { Escaner } from "../../../shared/ui/escaner";
 import { nombreDeMetodo } from "./metodos";
 import { Opciones } from "../../../shared/ui/opciones";
 
@@ -170,6 +171,24 @@ export function PuntoDeVenta({ tope }: { tope: number | null }) {
     }
   }
 
+  /** Lo que lee la cámara solo agrega el producto de ese código exacto. */
+  async function agregarEscaneado(codigo: string) {
+    try {
+      const lista = await buscar(codigo);
+      const producto = lista.find(
+        (p) => p.codigoBarras === codigo || p.codigo.toLowerCase() === codigo.toLowerCase(),
+      );
+      if (!producto) return `No hay un producto con el código ${codigo}`;
+      if (aMilesimas(producto.existencias) <= 0) return `${producto.nombre} está agotado`;
+      // Sin enfocar el buscador: en el celular abriría el teclado sobre la cámara.
+      setLineas((actuales) => agregar(actuales, producto));
+      setError(null);
+      return `Agregado: ${producto.nombre}`;
+    } catch {
+      return "No se pudo buscar. Inténtalo de nuevo.";
+    }
+  }
+
   function vaciar() {
     clave.current = null;
     setTexto("");
@@ -302,6 +321,7 @@ export function PuntoDeVenta({ tope }: { tope: number | null }) {
           />
         </form>
         <Aviso error={avisoBusqueda} />
+        <Escaner onCodigo={agregarEscaneado} disabled={bloqueado} />
         {/* En celular, con productos en el carrito la lista solo aparece al buscar. */}
         <ul
           className={`divide-y divide-foreground/15 md:block ${

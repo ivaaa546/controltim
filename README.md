@@ -44,6 +44,16 @@ Abre http://localhost:3000/registro y crea tu negocio.
 - Las existencias solo cambian con movimientos: entrada, conteo físico (con motivo), venta o anulación.
 - Un producto no se borra: se marca como no disponible.
 - El lector de código de barras USB o Bluetooth escribe en el buscador como un teclado.
+- **Cámara:** "Escanear con la cámara" al vender (agrega el producto de ese código) y al crear o editar un producto. Funciona en Android y iPhone. El navegador solo da la cámara con HTTPS o en `localhost`.
+
+### Importar desde Excel
+
+**Productos → Importar Excel** (administrador). Acepta `.xlsx` de hasta 2000 productos; hay una plantilla para descargar.
+
+- La primera fila lleva los títulos. Obligatorios: Código, Nombre, Precio. Opcionales: Código de barras, Categoría, Unidad, Costo, Mínimo, Existencias.
+- Muestra qué filas tienen errores antes de guardar e importa las demás.
+- Solo crea productos nuevos: los que ya existen (mismo código o código de barras) no se modifican, así que repetir no duplica.
+- Para conservar ceros a la izquierda, las columnas de códigos deben tener formato de texto, como en la plantilla.
 
 Cada página y acción del servidor comprueba el acceso con `exigirMiembro` o `exigirAdmin`.
 
@@ -57,7 +67,17 @@ Cada página y acción del servidor comprueba el acceso con `exigirMiembro` o `e
 npm run clave -- correo@ejemplo.com
 ```
 
-- **Registro:** abierto por defecto y sin verificar el correo. Para cerrarlo, `REGISTRO_ABIERTO="no"` en `.env.local` y reinicia la aplicación.
+- **Registro:** abierto por defecto. Para cerrarlo, `REGISTRO_ABIERTO="no"` en `.env.local` y reinicia la aplicación.
+
+### Correo
+
+Opcional. Se activa con `SMTP_HOST`, `CORREO_REMITENTE` y `BETTER_AUTH_URL` en `.env.local` (ver `.env.example`) y reiniciando. Con Gmail se usa una "contraseña de aplicación", no la de la cuenta.
+
+- Aparece **¿Olvidaste tu contraseña?**: envía un enlace que vence en 1 hora; al cambiarla se cierran todas las sesiones.
+- Un negocio nuevo debe confirmar su correo antes de ingresar. Las cuentas anteriores, las de vendedores y las restablecidas con `npm run clave` no lo necesitan.
+- Los enlaces usan `BETTER_AUTH_URL`: debe ser la dirección con la que se abre la aplicación.
+- Si no llega un correo, revisa el registro del servidor ("No se pudo enviar el correo").
+- Sin correo configurado, la aplicación no envía nada ni pide confirmación.
 
 ### Límite de intentos
 
@@ -66,6 +86,7 @@ npm run clave -- correo@ejemplo.com
 | Ingresar con un mismo correo | 10 cada 15 minutos; ingresar bien reinicia la cuenta |
 | Cambiar la propia contraseña | 5 cada 15 minutos |
 | Registrar negocios, en total | 5 por hora |
+| Enlaces enviados a un mismo correo | 3 por hora |
 
 Además, en producción Better Auth limita por dirección IP. Sin un proxy que la fije, esa dirección se puede falsificar; los límites de la tabla no dependen de ella. A cambio, alguien que conozca un correo puede bloquear su ingreso durante 15 minutos.
 
@@ -118,6 +139,40 @@ Solo el administrador. Periodos: hoy, ayer, 7 días, este mes, mes pasado o un r
 - Una venta o un pago anulado deja de contar en la fecha en que se registró: un reporte pasado puede cambiar.
 - Los días son los de `ZONA_HORARIA`; si está vacía, los del servidor.
 
+## Instalar como aplicación
+
+- **Android o PC (Chrome o Edge):** menú del navegador → Instalar aplicación.
+- **iPhone (Safari):** Compartir → Agregar a inicio.
+
+Fuera de `localhost` hace falta HTTPS. Necesita conexión: no funciona sin red.
+
+## Copias de seguridad
+
+Copian toda la base desde el contenedor de Docker, que debe estar encendido.
+
+```bash
+npm run respaldo
+```
+
+Para una copia diaria automática en macOS (a las 13:00; admite `-- --hora 20:30`):
+
+```bash
+npm run respaldo:programar
+```
+
+- Se guardan en `~/RespaldosControlTim` las 30 más recientes. **Si se daña el equipo se pierden con él:** apunta `RESPALDO_CARPETA` a una carpeta sincronizada con la nube o copia los archivos a otro lugar.
+- Si el equipo estaba en reposo a esa hora, la copia se hace al despertar; si estaba apagado, no. Un fallo muestra una notificación y queda en `~/Library/Logs/ControlTim-respaldo.log`.
+- Ajustes, como variables de entorno: `RESPALDO_CONTENEDOR` (`postgres`), `RESPALDO_BASE` (`ventas`), `RESPALDO_USUARIO` (`postgres`), `RESPALDO_CARPETA`, `RESPALDO_CONSERVAR`. No se leen de `.env.local`. Tras cambiarlos, o tras actualizar el proyecto, vuelve a programar. Se quita con `npm run respaldo:programar -- --quitar`.
+- Una copia contiene todos los datos del negocio y las contraseñas cifradas: guárdala como algo privado. No incluye `.env.local`.
+
+**Restaurar** crea una base nueva y no toca la actual; el comando indica cómo cambiar a ella:
+
+```bash
+npm run restaurar -- ~/RespaldosControlTim/ARCHIVO.dump
+```
+
+En un equipo nuevo, antes deben existir los usuarios `ventas_admin` y `app_ventas`; el comando lo avisa.
+
 ## Comandos
 
 | Comando | Para qué |
@@ -128,6 +183,9 @@ Solo el administrador. Periodos: hoy, ayer, 7 días, este mes, mes pasado o un r
 | `npm run db:generate` | Crear una migración tras cambiar un `schema.ts` |
 | `npm run db:migrate` | Aplicar migraciones |
 | `npm run clave -- correo` | Poner una contraseña nueva a una cuenta |
+| `npm run respaldo` | Copiar la base de datos ahora |
+| `npm run respaldo:programar` | Copia diaria automática (macOS) |
+| `npm run restaurar -- archivo` | Restaurar una copia en una base nueva |
 
 ## Estructura
 
@@ -157,6 +215,4 @@ Las dependencias apuntan hacia el dominio. Una carpeta se crea cuando tiene cont
 
 ## Pendiente
 
-- Recuperar la contraseña y verificar el correo mediante un servicio de envío
-- Importar productos desde Excel y escanear con la cámara
-- Instalación como aplicación (PWA)
+- Publicarlo en un servidor con HTTPS, para usarlo desde cualquier celular

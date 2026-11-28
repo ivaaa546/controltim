@@ -7,7 +7,7 @@ import { ingresar } from "./cliente";
 
 async function registrarEIngresar(anterior: Resultado, formulario: FormData) {
   const resultado = await accionRegistrar(anterior, formulario);
-  if (!resultado.correcto) return resultado;
+  if (!resultado.correcto || resultado.confirmar) return resultado;
 
   const error = await ingresar(String(formulario.get("correo")), String(formulario.get("clave")));
   return error ? { error: `Tu cuenta se creó. ${error}` } : resultado;
@@ -15,6 +15,15 @@ async function registrarEIngresar(anterior: Resultado, formulario: FormData) {
 
 export function FormularioRegistro() {
   const [estado, accion, enviando] = useActionState<Resultado, FormData>(registrarEIngresar, {});
+
+  if (estado.confirmar) {
+    return (
+      <p role="status" className="text-center text-sm break-words">
+        Te enviamos un enlace a <strong>{estado.confirmar}</strong>. Ábrelo para activar tu
+        cuenta y después ingresa.
+      </p>
+    );
+  }
 
   return (
     <form action={accion} className="flex flex-col gap-4">

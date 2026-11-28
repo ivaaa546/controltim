@@ -29,6 +29,10 @@ export type Cuentas = {
   /** Crea el acceso y devuelve su id. Falla si el correo ya está registrado. */
   crear(datos: DatosDeCuenta): Promise<string>;
   eliminar(usuarioId: string): Promise<void>;
+  /** Da por comprobado el correo: la cuenta puede ingresar sin enlace. */
+  confirmar(usuarioId: string): Promise<void>;
+  /** Envía el enlace para comprobar el correo. */
+  pedirConfirmacion(correo: string): Promise<void>;
 };
 
 export type Membresias = {
@@ -41,6 +45,8 @@ export type Registro = {
   abierto(): boolean;
   /** Cuenta una creación; `false` si ya van demasiadas. */
   permitir(): Promise<boolean>;
+  /** `true` si quien se registra debe abrir un enlace antes de ingresar. */
+  pideConfirmacion(): boolean;
 };
 
 type Dependencias = { cuentas: Cuentas; membresias: Membresias };
@@ -58,6 +64,7 @@ async function crearCuentaCon(
     await cuentas.eliminar(usuarioId);
     throw error;
   }
+  return usuarioId;
 }
 
 export async function registrarNegocio(
@@ -70,7 +77,14 @@ export async function registrarNegocio(
   if (!(await registro.permitir())) {
     throw new ReglaDeUsuario("Se crearon demasiadas cuentas. Inténtalo más tarde.");
   }
-  await crearCuentaCon(datos, cuentas, (id) => membresias.crearNegocioConAdmin(negocio, id));
+  const usuarioId = await crearCuentaCon(datos, cuentas, (id) =>
+    membresias.crearNegocioConAdmin(negocio, id),
+  );
+
+  const confirmar = registro.pideConfirmacion();
+  if (confirmar) await cuentas.pedirConfirmacion(datos.correo);
+  else await cuentas.confirmar(usuarioId);
+  return { confirmar };
 }
 
 /** `negocioId` es el del administrador autenticado. El rol es siempre vendedor. */
@@ -80,5 +94,9 @@ export async function crearVendedor(
   { cuentas, membresias }: Dependencias,
 ) {
   const datos = nuevoVendedor.parse(entrada);
-  await crearCuentaCon(datos, cuentas, (id) => membresias.agregarVendedor(negocioId, id));
+  const usuarioId = await crearCuentaCon(datos, cuentas, (id) =>
+    membresias.agregarVendedor(negocioId, id),
+  );
+  // Responde por él el administrador, que además le entrega la contraseña.
+  await cuentas.confirmar(usuarioId);
 }

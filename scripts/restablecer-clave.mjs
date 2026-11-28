@@ -68,6 +68,8 @@ async function principal() {
       [cifrada, id],
     );
     if (cambiadas.rowCount !== 1) throw new Aviso("Esa cuenta no tiene contraseña");
+    // Quien administra el equipo responde por la cuenta: podrá ingresar sin confirmar el correo.
+    await cliente.query('update "user" set email_verified = true where id = $1', [id]);
     await cliente.query("delete from session where user_id = $1", [id]);
     // También quita el bloqueo por demasiados intentos.
     await cliente.query("delete from intentos where clave = $1", [`ingreso:${correo}`]);

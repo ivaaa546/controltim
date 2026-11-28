@@ -1,4 +1,5 @@
 import "server-only";
+import { correoActivado } from "../../../shared/correo/enviar";
 import type { Registro } from "../application/altas";
 import { permitirIntento } from "../domain/intentos";
 import { contador } from "./intentos";
@@ -10,4 +11,5 @@ export const registroAbierto = () =>
 export const registro: Registro = {
   abierto: registroAbierto,
   permitir: () => permitirIntento(contador, "registro"),
+  pideConfirmacion: correoActivado,
 };

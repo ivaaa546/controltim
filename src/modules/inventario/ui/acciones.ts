@@ -3,10 +3,17 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { exigirAdmin } from "../../usuarios/infrastructure/sesion";
+import { importarProductos, type Problema } from "../application/importar-productos";
 import { datosDeProducto, productoNuevo } from "../application/productos";
 import { registrarMovimiento } from "../application/registrar-movimiento";
 import { ReglaDeInventario } from "../domain/movimiento";
-import { actualizarProducto, crearProducto, unidadDeInventario } from "../infrastructure/repositorio";
+import type { FilaImportada } from "../domain/importacion";
+import {
+  actualizarProducto,
+  crearProducto,
+  importacion,
+  unidadDeInventario,
+} from "../infrastructure/repositorio";
 
 export type Resultado = {
   error?: string;
@@ -68,4 +75,20 @@ export async function accionRegistrarMovimiento(
   return ejecutar(formulario, "Existencias actualizadas", async (datos) => {
     await registrarMovimiento({ ...datos, productoId }, unidadDeInventario(negocioId));
   });
+}
+
+export type Importacion = { creados: number; problemas: Problema[] } | { error: string };
+
+/** Un lote de filas leídas del archivo en el navegador; aquí se validan de nuevo. */
+export async function accionImportar(filas: FilaImportada[]): Promise<Importacion> {
+  const { negocioId } = await exigirAdmin();
+  try {
+    const resultado = await importarProductos(filas, importacion(negocioId));
+    revalidatePath("/productos", "layout");
+    return resultado;
+  } catch (error) {
+    if (error instanceof z.ZodError) return { error: error.issues[0].message };
+    console.error(error);
+    return { error: "No se pudo importar. Reintenta: no duplica productos." };
+  }
 }

@@ -4,6 +4,8 @@ export const reglas = {
   ingreso: { maximo: 10, minutos: 15 },
   /** Por usuario: comprobar la contraseña actual con una sesión abierta. */
   cambio: { maximo: 5, minutos: 15 },
+  /** Por correo: enlaces enviados, para no llenar un buzón ajeno. */
+  correo: { maximo: 3, minutos: 60 },
   /** En total: cuentas de negocio creadas desde la pantalla de registro. */
   registro: { maximo: 5, minutos: 60 },
 } as const;

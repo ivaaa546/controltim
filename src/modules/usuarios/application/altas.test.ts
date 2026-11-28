@@ -3,12 +3,21 @@ import { crearVendedor, registrarNegocio } from "./altas";
 
 function dependencias() {
   return {
-    cuentas: { crear: vi.fn(async () => "u1"), eliminar: vi.fn(async () => {}) },
+    cuentas: {
+      crear: vi.fn(async () => "u1"),
+      eliminar: vi.fn(async () => {}),
+      confirmar: vi.fn(async () => {}),
+      pedirConfirmacion: vi.fn(async () => {}),
+    },
     membresias: {
       crearNegocioConAdmin: vi.fn(async () => {}),
       agregarVendedor: vi.fn(async () => {}),
     },
-    registro: { abierto: vi.fn(() => true), permitir: vi.fn(async () => true) },
+    registro: {
+      abierto: vi.fn(() => true),
+      permitir: vi.fn(async () => true),
+      pideConfirmacion: vi.fn(() => false),
+    },
   };
 }
 
@@ -34,6 +43,33 @@ describe("altas de usuarios", () => {
     deps.membresias.agregarVendedor.mockRejectedValue(new Error("fallo"));
     await expect(crearVendedor("n1", datos, deps)).rejects.toThrow("fallo");
     expect(deps.cuentas.eliminar).toHaveBeenCalledWith("u1");
+  });
+
+  it("sin correo configurado, la cuenta queda lista para ingresar", async () => {
+    const deps = dependencias();
+    await expect(registrarNegocio({ ...datos, negocio: "Tienda" }, deps)).resolves.toEqual({
+      confirmar: false,
+    });
+    expect(deps.cuentas.confirmar).toHaveBeenCalledWith("u1");
+    expect(deps.cuentas.pedirConfirmacion).not.toHaveBeenCalled();
+  });
+
+  it("con correo configurado, pide confirmar antes de ingresar", async () => {
+    const deps = dependencias();
+    deps.registro.pideConfirmacion.mockReturnValue(true);
+    await expect(registrarNegocio({ ...datos, negocio: "Tienda" }, deps)).resolves.toEqual({
+      confirmar: true,
+    });
+    expect(deps.cuentas.pedirConfirmacion).toHaveBeenCalledWith("ana@ejemplo.com");
+    expect(deps.cuentas.confirmar).not.toHaveBeenCalled();
+  });
+
+  it("no pide al vendedor que confirme su correo", async () => {
+    const deps = dependencias();
+    deps.registro.pideConfirmacion.mockReturnValue(true);
+    await crearVendedor("n1", datos, deps);
+    expect(deps.cuentas.confirmar).toHaveBeenCalledWith("u1");
+    expect(deps.cuentas.pedirConfirmacion).not.toHaveBeenCalled();
   });
 
   it("no registra negocios con el registro cerrado", async () => {

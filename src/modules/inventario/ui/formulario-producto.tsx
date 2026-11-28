@@ -1,6 +1,7 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useRef } from "react";
+import { Escaner } from "../../../shared/ui/escaner";
 import { Aviso, Boton, Campo } from "../../../shared/ui/formulario";
 import type { Resultado } from "./acciones";
 
@@ -16,6 +17,7 @@ export function FormularioProducto({ accion, categorias, producto }: Props) {
   const valor = (campo: string, porDefecto = "") =>
     estado.valores?.[campo] ?? producto?.[campo] ?? porDefecto;
   const activo = estado.valores ? estado.valores.activo === "on" : producto?.activo === "si";
+  const barras = useRef<HTMLInputElement>(null);
 
   return (
     <form action={enviar} className="grid grid-cols-2 gap-4">
@@ -24,6 +26,7 @@ export function FormularioProducto({ accion, categorias, producto }: Props) {
       </div>
       <Campo etiqueta="Código" name="codigo" autoComplete="off" defaultValue={valor("codigo")} />
       <Campo
+        ref={barras}
         etiqueta="Cód. de barras (opcional)"
         name="codigoBarras"
         required={false}
@@ -32,6 +35,15 @@ export function FormularioProducto({ accion, categorias, producto }: Props) {
         // El lector envía Enter al terminar: no debe guardar el formulario a medias.
         onKeyDown={(evento) => evento.key === "Enter" && evento.preventDefault()}
       />
+      <div className="col-span-2 flex flex-col sm:items-start">
+        <Escaner
+          unaVez
+          onCodigo={(codigo) => {
+            if (barras.current) barras.current.value = codigo;
+            return `Leído: ${codigo}`;
+          }}
+        />
+      </div>
       <Campo
         etiqueta="Categoría (opcional)"
         name="categoria"

@@ -10,17 +10,24 @@
     "test": "vitest run",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
-    "clave": "node scripts/restablecer-clave.mjs"
+    "clave": "node scripts/restablecer-clave.mjs",
+    "respaldo": "node scripts/respaldo.mjs",
+    "respaldo:programar": "node scripts/programar-respaldo.mjs",
+    "restaurar": "node scripts/restaurar.mjs"
   },
   "dependencies": {
+    "barcode-detector": "^3.2.5",
     "better-auth": "^1.7.28",
     "drizzle-orm": "^0.45.4",
     "next": "16.4.6",
+    "nodemailer": "^10.6.1",
     "pg": "^8.23.1",
     "react": "19.3.0",
     "react-dom": "19.3.0",
+    "read-excel-file": "^9.3.20",
     "server-only": "^0.0.1",
-    "zod": "^4.6.7"
+    "zod": "^4.6.7",
+    "zxing-wasm": "3.1.8"
   },
   "devDependencies": {
     "@next/env": "^16.4.6",
