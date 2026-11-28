@@ -3,7 +3,8 @@ import { botonPrimario, campo } from "./estilos";
 
 export function Campo({ etiqueta, ...resto }: ComponentProps<"input"> & { etiqueta: string }) {
   return (
-    <label className="flex flex-col gap-1 text-sm font-medium">
+    // En una cuadrícula, si una etiqueta ocupa dos líneas, las entradas siguen alineadas abajo.
+    <label className="flex flex-col justify-between gap-1 text-sm font-medium">
       {etiqueta}
       <input className={campo} required {...resto} />
     </label>
