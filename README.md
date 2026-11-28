@@ -4,7 +4,7 @@ Control de ventas para negocios, usable en PC y celular. Sin imágenes de produc
 
 ## Puesta en marcha
 
-Requiere Node.js 22 o posterior y PostgreSQL 18 (se usa `uuidv7()`).
+Requiere Node.js 26 o posterior y PostgreSQL 18 (se usa `uuidv7()`).
 
 ```bash
 docker start postgres
@@ -67,6 +67,7 @@ Cada página y acción del servidor comprueba el acceso con `exigirMiembro` o `e
 ## Contraseñas y acceso
 
 - Mínimo 8 caracteres. Cada usuario cambia la suya en **Mi cuenta**; se cierran sus otras sesiones.
+- Se guardan con Argon2id. Las anteriores, guardadas con scrypt, siguen sirviendo y pasan a Argon2id cuando se cambian.
 - El administrador pone una nueva a un vendedor desde **Usuarios**; se cierran las sesiones del vendedor.
 - Si el administrador olvida la suya, quien tiene acceso al equipo la cambia (pide la nueva sin mostrarla):
 

@@ -7,6 +7,7 @@ import { correoActivado, enviarCorreo } from "../../../shared/correo/enviar";
 import { db } from "../../../shared/db/client";
 import { LARGO_MAXIMO, LARGO_MINIMO } from "../domain/clave";
 import { claveDeIntentos, permitirIntento } from "../domain/intentos";
+import { claveCoincide, hashDeClave } from "./hash-de-clave.mjs";
 import { contador } from "./intentos";
 import { correoDeConfirmacion, correoDeRecuperacion } from "./mensajes";
 import { account, session, user, verification } from "./schema";
@@ -67,6 +68,7 @@ function crearAuth() {
       autoSignIn: false,
       minPasswordLength: LARGO_MINIMO,
       maxPasswordLength: LARGO_MAXIMO,
+      password: { hash: hashDeClave, verify: claveCoincide },
       // Las cuentas creadas sin correo, o por el administrador, ya quedan confirmadas.
       requireEmailVerification: conCorreo,
       revokeSessionsOnPasswordReset: true,

@@ -83,5 +83,5 @@ En `modules/` y `shared/` los imports son relativos: Vitest no tiene configuraci
 
 - Revisa el SQL de `drizzle-kit`: ha puesto una clave foránea antes de la restricción única que necesita.
 - `scripts/respaldo.mjs` no puede importar nada del proyecto: la tarea diaria ejecuta una copia suya fuera del repositorio.
-- `scripts/restablecer-clave.mjs` repite el largo de contraseña de `usuarios/domain/clave.ts`.
+- `scripts/restablecer-clave.mjs` repite el largo de contraseña de `usuarios/domain/clave.ts`, e importa sin compilar `usuarios/infrastructure/hash-de-clave.mjs`: ese archivo es JavaScript y solo admite imports que Node resuelva.
 - `zxing-wasm` va fijado a la versión que usa `barcode-detector`, y `shared/ui/escaner.tsx` apunta a su `.wasm` en `node_modules`.

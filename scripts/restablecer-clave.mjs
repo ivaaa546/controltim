@@ -4,8 +4,8 @@ import { Writable } from "node:stream";
 import { text } from "node:stream/consumers";
 import { createInterface } from "node:readline/promises";
 import nextEnv from "@next/env";
-import { hashPassword } from "better-auth/crypto";
 import pg from "pg";
+import { hashDeClave } from "../src/modules/usuarios/infrastructure/hash-de-clave.mjs";
 
 // Las mismas reglas que `modules/usuarios/domain/clave.ts`.
 const LARGO_MINIMO = 8;
@@ -60,7 +60,7 @@ async function principal() {
       throw new Aviso(`La contraseña necesita entre ${LARGO_MINIMO} y ${LARGO_MAXIMO} caracteres`);
     }
     if (clave !== repetida) throw new Aviso("Las contraseñas no coinciden");
-    const cifrada = await hashPassword(clave);
+    const cifrada = await hashDeClave(clave);
 
     await cliente.query("begin");
     const cambiadas = await cliente.query(
