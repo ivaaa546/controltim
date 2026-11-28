@@ -84,7 +84,7 @@ export function Menu({ negocio, nombre, esAdmin }: Props) {
         className="hidden w-56 shrink-0 bg-nav text-sm text-nav-tinta md:block print:hidden"
       >
         <div className="sticky top-0 flex h-dvh flex-col gap-1 overflow-y-auto px-3 py-5">
-          <Marca />
+          <Marca onClick={cerrar} />
           {visibles.map(delLado)}
           {pie}
         </div>
@@ -95,7 +95,7 @@ export function Menu({ negocio, nombre, esAdmin }: Props) {
           id="mas-opciones"
           className="fixed inset-x-0 top-0 bottom-(--barra) z-30 flex flex-col gap-1 overflow-y-auto bg-nav px-3 py-5 text-nav-tinta md:hidden print:hidden"
         >
-          <Marca />
+          <Marca onClick={cerrar} />
           {resto.map(delLado)}
           {pie}
         </div>
@@ -133,9 +133,14 @@ export function Menu({ negocio, nombre, esAdmin }: Props) {
   );
 }
 
-function Marca() {
+/** La marca lleva al inicio. */
+function Marca({ onClick }: { onClick: () => void }) {
   return (
-    <p className="flex items-center gap-3 px-3 pb-5">
+    <Link
+      href="/"
+      onClick={onClick}
+      className="mb-2 flex min-h-11 shrink-0 items-center gap-3 self-start rounded-lg px-3"
+    >
       <span
         aria-hidden="true"
         className="flex size-8 items-center justify-center rounded-lg bg-marca text-xs font-bold text-sobre-marca"
@@ -143,6 +148,6 @@ function Marca() {
         CT
       </span>
       <span className="text-base font-semibold text-white">ControlTim</span>
-    </p>
+    </Link>
   );
 }

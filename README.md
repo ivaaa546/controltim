@@ -36,7 +36,7 @@ Abre http://localhost:3000/registro y crea tu negocio.
 
 | Rol | Puede |
 |---|---|
-| Administrador | Quien registra el negocio. Gestiona vendedores, sus contraseñas y su descuento máximo, productos y existencias; edita clientes, cobra cualquier venta, anula ventas y abonos, revisa los cierres de caja y ve los reportes |
+| Administrador | Quien registra el negocio. Cambia el nombre del negocio (en **Mi cuenta**; se actualiza también en los comprobantes de ventas anteriores). Gestiona vendedores, sus contraseñas y su descuento máximo, productos y existencias; edita clientes, cobra cualquier venta, anula ventas y abonos, revisa los cierres de caja y ve los reportes |
 | Vendedor | Vende, crea clientes y cobra abonos de sus ventas. Abre, usa y cierra la caja. Consulta productos, precios y existencias. No anula, no ve costos ni modifica productos, existencias o datos de clientes |
 
 ## Pantallas

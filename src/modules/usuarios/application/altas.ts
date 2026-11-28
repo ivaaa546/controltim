@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { nombreDeNegocio } from "../../negocios/application/nombre";
 import { LARGO_MAXIMO, LARGO_MINIMO } from "../domain/clave";
 import { ReglaDeUsuario } from "../domain/errores";
 
@@ -15,13 +16,7 @@ const cuenta = z.object({
   clave,
 });
 
-export const nuevoNegocio = cuenta.extend({
-  negocio: z
-    .string()
-    .trim()
-    .min(2, "Escribe el nombre del negocio")
-    .max(80, "El nombre del negocio es demasiado largo"),
-});
+export const nuevoNegocio = cuenta.extend({ negocio: nombreDeNegocio });
 
 export const nuevoVendedor = cuenta;
 
