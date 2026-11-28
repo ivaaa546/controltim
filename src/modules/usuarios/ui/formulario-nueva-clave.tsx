@@ -5,6 +5,7 @@ import { useState, useTransition } from "react";
 import { Aviso, Boton, Campo } from "../../../shared/ui/formulario";
 import { LARGO_MINIMO, problemaDeClaveNueva } from "../domain/clave";
 import { elegirClave } from "./cliente";
+import { enlace } from "../../../shared/ui/estilos";
 
 /** `token` viene del enlace recibido por correo. */
 export function FormularioNuevaClave({ token }: { token: string }) {
@@ -16,7 +17,7 @@ export function FormularioNuevaClave({ token }: { token: string }) {
     return (
       <p role="status" className="text-center text-sm">
         Contraseña cambiada.{" "}
-        <Link href="/ingresar" className="font-medium underline">
+        <Link href="/ingresar" className={enlace}>
           Ingresa con la nueva
         </Link>
       </p>

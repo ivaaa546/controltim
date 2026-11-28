@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Suspense } from "react";
 import { listarCategorias } from "@/modules/inventario/infrastructure/repositorio";
 import { accionCrearProducto } from "@/modules/inventario/ui/acciones";
 import { FormularioProducto } from "@/modules/inventario/ui/formulario-producto";
 import { exigirAdmin } from "@/modules/usuarios/infrastructure/sesion";
+import { tarjeta } from "@/shared/ui/estilos";
+import { Cargando, Encabezado } from "@/shared/ui/pagina";
 
 export const metadata: Metadata = { title: "Nuevo producto · ControlTim" };
 
@@ -22,14 +23,13 @@ async function Nuevo() {
 
 export default function PaginaNuevoProducto() {
   return (
-    <div className="flex flex-col gap-4">
-      <Link href="/productos" className="text-sm underline">
-        ← Productos
-      </Link>
-      <h1 className="font-medium">Nuevo producto</h1>
-      <Suspense fallback={<p>Cargando…</p>}>
-        <Nuevo />
-      </Suspense>
+    <div className="mx-auto flex max-w-2xl flex-col gap-4">
+      <Encabezado titulo="Nuevo producto" volver={{ href: "/productos", texto: "Productos" }} />
+      <div className={`${tarjeta} p-4`}>
+        <Suspense fallback={<Cargando />}>
+          <Nuevo />
+        </Suspense>
+      </div>
     </div>
   );
 }

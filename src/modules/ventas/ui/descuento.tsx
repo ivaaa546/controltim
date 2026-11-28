@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { botonPunteado, campo, enlace } from "../../../shared/ui/estilos";
 import { Opciones } from "../../../shared/ui/opciones";
 import { verPorcentaje, type TipoDeDescuento } from "../domain/descuento";
 
@@ -9,9 +10,6 @@ export type ValoresDeDescuento = { tipo: TipoDeDescuento; valor: string; motivo:
 export const sinDescuento: ValoresDeDescuento = { tipo: "porcentaje", valor: "", motivo: "" };
 
 const tipos: Record<TipoDeDescuento, string> = { porcentaje: "Porcentaje", monto: "Monto" };
-
-const campo =
-  "h-12 w-full rounded-lg border border-foreground/25 bg-transparent px-3 text-base font-normal disabled:opacity-50 aria-invalid:border-red-600";
 
 type Props = {
   valores: ValoresDeDescuento;
@@ -32,9 +30,9 @@ export function Descuento({ valores, onCambiar, problema, tope, disabled }: Prop
         type="button"
         disabled={disabled}
         onClick={() => setAbierto(true)}
-        className="self-start py-2 text-sm font-medium underline disabled:opacity-50"
+        className={botonPunteado}
       >
-        Agregar descuento
+        + Agregar descuento
       </button>
     );
   }
@@ -51,6 +49,7 @@ export function Descuento({ valores, onCambiar, problema, tope, disabled }: Prop
         // El número escrito cambiaría de significado: se borra.
         onElegir={(tipo) => tipo !== valores.tipo && onCambiar({ ...valores, tipo, valor: "" })}
         disabled={disabled}
+        variante="segmentos"
       />
       <input
         value={valores.valor}
@@ -64,7 +63,7 @@ export function Descuento({ valores, onCambiar, problema, tope, disabled }: Prop
         className={campo}
       />
       {problema && (
-        <p role="alert" className="text-sm text-red-700 dark:text-red-400">
+        <p role="alert" className="text-sm font-medium text-error">
           {problema}
         </p>
       )}
@@ -85,7 +84,7 @@ export function Descuento({ valores, onCambiar, problema, tope, disabled }: Prop
           onCambiar(sinDescuento);
           setAbierto(false);
         }}
-        className="self-start py-2 text-sm underline disabled:opacity-50"
+        className={`${enlace} min-h-11 self-start text-sm disabled:opacity-50`}
       >
         Quitar descuento
       </button>

@@ -39,6 +39,13 @@ Abre http://localhost:3000/registro y crea tu negocio.
 | Administrador | Quien registra el negocio. Gestiona vendedores, sus contraseñas y su descuento máximo, productos y existencias; edita clientes, cobra cualquier venta, anula ventas y abonos, revisa los cierres de caja y ve los reportes |
 | Vendedor | Vende, crea clientes y cobra abonos de sus ventas. Abre, usa y cierra la caja. Consulta productos, precios y existencias. No anula, no ve costos ni modifica productos, existencias o datos de clientes |
 
+## Pantallas
+
+- **PC:** menú lateral. **Celular:** barra inferior con Inicio, Vender, Ventas y Caja; el resto está en **Más**.
+- **Inicio (administrador):** lo vendido y cobrado hoy, por cobrar, el efectivo que debe haber, últimas ventas, cobros por forma de pago y productos por agotarse.
+- **Inicio (vendedor):** lo que se le debe de sus ventas, si la caja está abierta, sus últimas ventas y productos por agotarse. No ve totales del negocio ni el efectivo esperado.
+- Modo claro u oscuro según el sistema. Los colores están en `src/app/globals.css` y las clases comunes en `src/shared/ui/estilos.ts`.
+
 ## Inventario
 
 - Las existencias solo cambian con movimientos: entrada, conteo físico (con motivo), venta o anulación.
@@ -93,6 +100,7 @@ Además, en producción Better Auth limita por dirección IP. Sin un proxy que l
 ## Ventas
 
 - **Vender:** busca o escanea, Enter agrega, elige la forma de pago y cobra.
+- En el celular y en pantallas angostas son dos pasos: se eligen los productos y **Cobrar** lleva al pago.
 - Sin cliente se cobra el total. Con cliente se puede cobrar todo, una parte o nada.
 - **Varias formas de pago:** una venta puede cobrarse en efectivo, tarjeta y transferencia a la vez. "Resto" completa lo que falta; el cambio se calcula sobre la parte en efectivo.
 - **Descuento:** sobre el total, por monto o porcentaje, con motivo opcional. El administrador no tiene límite; los vendedores, el porcentaje que él fije en **Usuarios** (0 al empezar: no pueden descontar).

@@ -11,6 +11,8 @@ export type ProductoEnVenta = {
   unidad: string;
   precio: string;
   existencias: string;
+  /** Con él se avisa que quedan pocas. */
+  stockMinimo?: string;
 };
 
 export type Linea = { producto: ProductoEnVenta; cantidad: string };

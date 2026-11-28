@@ -16,7 +16,7 @@ export function FormularioTope({ tope }: { tope: string }) {
 
   return (
     <form action={accion} onSubmit={() => setVisible(true)} className="flex flex-col gap-3">
-      <p className="text-sm opacity-70">
+      <p className="text-sm text-apagado">
         Máximo que un vendedor puede rebajar del total de una venta. Con 0 no puede dar
         descuentos. El administrador no tiene límite.
       </p>

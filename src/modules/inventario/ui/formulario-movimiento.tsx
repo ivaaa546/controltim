@@ -17,7 +17,7 @@ export function FormularioMovimiento({ accion }: Props) {
     <form action={enviar} className="flex flex-col gap-4">
       {/* No usar radios: React reinicia el formulario al guardar y el modo cambiaría solo. */}
       <input type="hidden" name="tipo" value={tipo} />
-      <div role="group" aria-label="Tipo de movimiento" className="grid grid-cols-2 gap-2">
+      <div role="group" aria-label="Tipo de movimiento" className="grid grid-cols-2 gap-1 rounded-xl bg-resalte p-1">
         {[
           ["entrada", "Entrada"],
           ["ajuste", "Conteo físico"],
@@ -27,7 +27,7 @@ export function FormularioMovimiento({ accion }: Props) {
             type="button"
             aria-pressed={tipo === valor}
             onClick={() => setTipo(valor)}
-            className="h-12 rounded-lg border border-foreground/25 text-sm font-medium aria-pressed:bg-foreground aria-pressed:text-background"
+            className="h-10 rounded-lg text-sm font-semibold aria-pressed:bg-superficie aria-pressed:shadow-sm"
           >
             {etiqueta}
           </button>

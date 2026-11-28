@@ -1,10 +1,11 @@
 import type { ReactNode } from "react";
 import { deCentavos } from "../../../shared/decimal";
+import { subtitulo, tarjeta } from "../../../shared/ui/estilos";
 
 export function Seccion({ titulo, children }: { titulo: string; children: ReactNode }) {
   return (
-    <section className="flex min-w-0 flex-col gap-2 border-t border-foreground/15 pt-4">
-      <h2 className="font-medium">{titulo}</h2>
+    <section className={`${tarjeta} flex min-w-0 flex-col gap-2 p-4`}>
+      <h2 className={subtitulo}>{titulo}</h2>
       {children}
     </section>
   );

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { FormularioNuevaClave } from "@/modules/usuarios/ui/formulario-nueva-clave";
+import { enlace } from "@/shared/ui/estilos";
 
 // El enlace lleva un código secreto: no debe viajar a otros sitios.
 export const metadata: Metadata = {
@@ -17,7 +18,7 @@ async function Restablecer({
     return (
       <p role="alert" className="text-center text-sm">
         El enlace venció o ya se usó.{" "}
-        <Link href="/recuperar" className="font-medium underline">
+        <Link href="/recuperar" className={enlace}>
           Pide otro
         </Link>
       </p>

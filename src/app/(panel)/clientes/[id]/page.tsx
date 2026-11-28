@@ -10,6 +10,8 @@ import { exigirMiembro } from "@/modules/usuarios/infrastructure/sesion";
 import { listarPendientes } from "@/modules/ventas/infrastructure/consultas";
 import { deCentavos } from "@/shared/decimal";
 import { verDia } from "@/shared/ui/fecha";
+import { subtitulo, tarjeta } from "@/shared/ui/estilos";
+import { Cargando, Encabezado } from "@/shared/ui/pagina";
 
 export const metadata: Metadata = { title: "Cliente · ControlTim" };
 
@@ -29,38 +31,38 @@ async function Cliente({ params }: Pick<PageProps<"/clientes/[id]">, "params">) 
 
   return (
     // La clave evita que un formulario conserve datos de otro cliente.
-    <div key={cliente.id} className="flex flex-col gap-8">
+    <div key={cliente.id} className="flex flex-col gap-4">
       <header>
-        <h1 className="text-lg font-medium break-words">{cliente.nombre}</h1>
-        <p className="text-sm break-words opacity-70">
+        <h2 className="text-xl font-semibold break-words">{cliente.nombre}</h2>
+        <p className="text-sm break-words text-apagado">
           {[cliente.identificacionFiscal, cliente.telefono].filter(Boolean).join(" · ")}
         </p>
       </header>
 
-      <section className="flex flex-col gap-2">
+      <section className={`${tarjeta} flex flex-col gap-2 p-4`}>
         <div className="flex items-baseline justify-between gap-3">
-          <h2 className="font-medium">{esAdmin ? "Debe" : "Debe de mis ventas"}</h2>
-          <p className="text-2xl font-semibold tabular-nums">{deCentavos(deuda)}</p>
+          <h2 className={subtitulo}>{esAdmin ? "Debe" : "Debe de mis ventas"}</h2>
+          <p className="text-3xl font-bold tabular-nums">{deCentavos(deuda)}</p>
         </div>
         {pendientes.length === 0 ? (
-          <p className="text-sm opacity-70">Sin cuentas pendientes.</p>
+          <p className="text-sm text-apagado">Sin cuentas pendientes.</p>
         ) : (
-          <ul className="divide-y divide-foreground/15">
+          <ul className="divide-y divide-linea border-t border-linea">
             {pendientes.map((v) => (
               <li key={v.ventaId}>
                 <Link
                   href={`/ventas/${v.ventaId}`}
-                  className="flex items-center justify-between gap-3 py-3 hover:bg-foreground/5"
+                  className="flex items-center justify-between gap-3 py-3 hover:bg-resalte"
                 >
                   <span className="min-w-0">
                     <span className="block font-medium">Venta #{v.numero}</span>
-                    <span className="block text-sm opacity-70">
+                    <span className="block text-sm text-apagado">
                       {verDia(v.creadoEn)} · Total {v.total}
                     </span>
                   </span>
                   <span className="shrink-0 text-right">
                     <span className="block font-medium tabular-nums">{deCentavos(v.saldo)}</span>
-                    <span className="block text-sm underline">Abonar</span>
+                    <span className="block text-sm font-semibold text-enlace">Abonar</span>
                   </span>
                 </Link>
               </li>
@@ -70,8 +72,8 @@ async function Cliente({ params }: Pick<PageProps<"/clientes/[id]">, "params">) 
       </section>
 
       {esAdmin && (
-        <section className="flex flex-col gap-3">
-          <h2 className="font-medium">Datos del cliente</h2>
+        <section className={`${tarjeta} flex flex-col gap-3 p-4`}>
+          <h2 className={subtitulo}>Datos del cliente</h2>
           <FormularioCliente
             accion={accionActualizarCliente.bind(null, cliente.id)}
             cliente={{
@@ -88,11 +90,9 @@ async function Cliente({ params }: Pick<PageProps<"/clientes/[id]">, "params">) 
 
 export default function PaginaCliente({ params }: PageProps<"/clientes/[id]">) {
   return (
-    <div className="flex flex-col gap-4">
-      <Link href="/clientes" className="text-sm underline">
-        ← Clientes
-      </Link>
-      <Suspense fallback={<p>Cargando…</p>}>
+    <div className="mx-auto flex max-w-2xl flex-col gap-4">
+      <Encabezado titulo="Cliente" volver={{ href: "/clientes", texto: "Clientes" }} />
+      <Suspense fallback={<Cargando />}>
         <Cliente params={params} />
       </Suspense>
     </div>

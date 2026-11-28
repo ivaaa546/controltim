@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { botonSecundario } from "./estilos";
 import { filtrarRepetidas } from "./lecturas";
+import { Icono } from "./simbolos";
 
 /** Formatos habituales en productos. */
 const FORMATOS = ["ean_13", "ean_8", "upc_a", "upc_e", "code_128", "code_39", "itf", "qr_code"] as const;
@@ -111,7 +113,7 @@ function Camara({ onCodigo, onCerrar }: Props) {
   }, []);
 
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex w-full flex-col gap-2">
       <video
         ref={video}
         muted
@@ -124,7 +126,7 @@ function Camara({ onCodigo, onCerrar }: Props) {
       <button
         type="button"
         onClick={onCerrar}
-        className="h-11 rounded-lg border border-foreground/25 text-sm font-medium"
+        className={`${botonSecundario} text-sm`}
       >
         Cerrar cámara
       </button>
@@ -132,10 +134,16 @@ function Camara({ onCodigo, onCerrar }: Props) {
   );
 }
 
-type BotonProps = { onCodigo: Props["onCodigo"]; disabled?: boolean; unaVez?: boolean };
+type BotonProps = {
+  onCodigo: Props["onCodigo"];
+  disabled?: boolean;
+  unaVez?: boolean;
+  /** Solo el icono, para ponerlo junto al buscador. */
+  compacto?: boolean;
+};
 
 /** Botón que abre el lector. Con `unaVez` se cierra tras el primer código. */
-export function Escaner({ onCodigo, disabled, unaVez }: BotonProps) {
+export function Escaner({ onCodigo, disabled, unaVez, compacto }: BotonProps) {
   const [abierto, setAbierto] = useState(false);
 
   // La página se conserva al navegar: al volver, la cámara empieza cerrada.
@@ -147,9 +155,11 @@ export function Escaner({ onCodigo, disabled, unaVez }: BotonProps) {
         type="button"
         disabled={disabled}
         onClick={() => setAbierto(true)}
-        className="h-11 rounded-lg border border-foreground/25 px-4 text-sm font-medium disabled:opacity-50"
+        aria-label={compacto ? "Escanear con la cámara" : undefined}
+        title={compacto ? "Escanear con la cámara" : undefined}
+        className={`${botonSecundario} ${compacto ? "min-h-13 w-13 shrink-0 px-0!" : "text-sm"}`}
       >
-        Escanear con la cámara
+        {compacto ? <Icono nombre="camara" className="size-6" /> : "Escanear con la cámara"}
       </button>
     );
   }

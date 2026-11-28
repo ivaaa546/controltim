@@ -6,6 +6,8 @@ import { agruparPorCliente } from "@/modules/ventas/domain/cuenta";
 import { listarPendientes } from "@/modules/ventas/infrastructure/consultas";
 import { deCentavos } from "@/shared/decimal";
 import { verDia } from "@/shared/ui/fecha";
+import { fila, lista as estiloDeLista } from "@/shared/ui/estilos";
+import { Cargando, Encabezado, SinDatos } from "@/shared/ui/pagina";
 
 export const metadata: Metadata = { title: "Por cobrar · ControlTim" };
 
@@ -16,25 +18,26 @@ async function Cobros() {
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex items-baseline justify-between gap-3">
-        <h1 className="font-medium">
-          {quien.rol === "admin" ? "Cuentas por cobrar" : "Por cobrar de mis ventas"}
-        </h1>
-        <p className="text-2xl font-semibold tabular-nums">{deCentavos(total)}</p>
+      <Encabezado
+        titulo={quien.rol === "admin" ? "Cuentas por cobrar" : "Por cobrar de mis ventas"}
+      />
+      <div className="flex items-baseline justify-between gap-3 rounded-2xl border border-panel-linea bg-panel p-5 text-panel-tinta">
+        <p className="font-semibold">Total por cobrar</p>
+        <p className="text-4xl font-bold tabular-nums">{deCentavos(total)}</p>
       </div>
       {deudores.length === 0 ? (
-        <p className="text-sm opacity-70">Nadie debe nada.</p>
+        <SinDatos>Nadie debe nada.</SinDatos>
       ) : (
-        <ul className="divide-y divide-foreground/15">
+        <ul className={estiloDeLista}>
           {deudores.map((d) => (
             <li key={d.clienteId}>
               <Link
                 href={`/clientes/${d.clienteId}`}
-                className="flex items-center justify-between gap-3 py-3 hover:bg-foreground/5"
+                className={fila}
               >
                 <span className="min-w-0">
                   <span className="block font-medium break-words">{d.cliente}</span>
-                  <span className="block text-sm opacity-70">
+                  <span className="block text-sm text-apagado">
                     Desde {verDia(d.desde)} · {d.ventas} {d.ventas === 1 ? "venta" : "ventas"}
                   </span>
                 </span>
@@ -50,7 +53,7 @@ async function Cobros() {
 
 export default function PaginaCobros() {
   return (
-    <Suspense fallback={<p>Cargando…</p>}>
+    <Suspense fallback={<Cargando />}>
       <Cobros />
     </Suspense>
   );

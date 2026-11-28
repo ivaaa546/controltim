@@ -18,6 +18,15 @@ export const verDiaDeCalendario = (dia: string) =>
     new Date(`${dia}T00:00:00Z`),
   );
 
+/** "viernes, 27 de noviembre" a partir de un día "AAAA-MM-DD". */
+export const verDiaLargo = (dia: string) =>
+  new Intl.DateTimeFormat("es", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    timeZone: "UTC",
+  }).format(new Date(`${dia}T00:00:00Z`));
+
 export const verFecha = (fecha: Date) =>
   new Intl.DateTimeFormat("es", {
     dateStyle: "short",

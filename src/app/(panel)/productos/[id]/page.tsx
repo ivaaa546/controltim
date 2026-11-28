@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { z } from "zod";
@@ -13,6 +12,8 @@ import { FormularioMovimiento } from "@/modules/inventario/ui/formulario-movimie
 import { FormularioProducto } from "@/modules/inventario/ui/formulario-producto";
 import { exigirAdmin } from "@/modules/usuarios/infrastructure/sesion";
 import { verFecha } from "@/shared/ui/fecha";
+import { subtitulo, tarjeta } from "@/shared/ui/estilos";
+import { Cargando, Encabezado } from "@/shared/ui/pagina";
 
 export const metadata: Metadata = { title: "Producto · ControlTim" };
 
@@ -36,30 +37,30 @@ async function Producto({ params }: Pick<PageProps<"/productos/[id]">, "params">
 
   return (
     // La clave evita que un formulario conserve datos de otro producto.
-    <div key={producto.id} className="flex flex-col gap-8">
+    <div key={producto.id} className="flex flex-col gap-4">
       <header>
-        <h1 className="text-lg font-medium break-words">{producto.nombre}</h1>
-        <p className="text-sm opacity-70">
+        <h2 className="text-xl font-semibold break-words">{producto.nombre}</h2>
+        <p className="text-sm text-apagado">
           Existencias: {verCantidad(producto.existencias)} {producto.unidad}
         </p>
       </header>
 
-      <section className="flex flex-col gap-3">
-        <h2 className="font-medium">Mover existencias</h2>
+      <section className={`${tarjeta} flex flex-col gap-3 p-4`}>
+        <h2 className={subtitulo}>Mover existencias</h2>
         <FormularioMovimiento accion={accionRegistrarMovimiento.bind(null, producto.id)} />
       </section>
 
-      <section className="flex flex-col gap-3">
-        <h2 className="font-medium">Últimos movimientos</h2>
+      <section className={`${tarjeta} flex flex-col gap-3 p-4`}>
+        <h2 className={subtitulo}>Últimos movimientos</h2>
         {producto.historial.length === 0 ? (
-          <p className="text-sm opacity-70">Sin movimientos.</p>
+          <p className="text-sm text-apagado">Sin movimientos.</p>
         ) : (
-          <ul className="divide-y divide-foreground/15">
+          <ul className="divide-y divide-linea">
             {producto.historial.map((m) => (
               <li key={m.id} className="flex items-start justify-between gap-3 py-2 text-sm">
                 <div className="min-w-0">
                   <p className="font-medium">{nombreDeTipo[m.tipo]}</p>
-                  <p className="break-words opacity-70">
+                  <p className="break-words text-apagado">
                     {[verFecha(m.creadoEn), m.nota].filter(Boolean).join(" · ")}
                   </p>
                 </div>
@@ -73,8 +74,8 @@ async function Producto({ params }: Pick<PageProps<"/productos/[id]">, "params">
         )}
       </section>
 
-      <section className="flex flex-col gap-3">
-        <h2 className="font-medium">Datos del producto</h2>
+      <section className={`${tarjeta} flex flex-col gap-3 p-4`}>
+        <h2 className={subtitulo}>Datos del producto</h2>
         <FormularioProducto
           accion={accionActualizarProducto.bind(null, producto.id)}
           categorias={categorias.map((c) => c.nombre)}
@@ -97,11 +98,9 @@ async function Producto({ params }: Pick<PageProps<"/productos/[id]">, "params">
 
 export default function PaginaProducto({ params }: PageProps<"/productos/[id]">) {
   return (
-    <div className="flex flex-col gap-4">
-      <Link href="/productos" className="text-sm underline">
-        ← Productos
-      </Link>
-      <Suspense fallback={<p>Cargando…</p>}>
+    <div className="mx-auto flex max-w-2xl flex-col gap-4">
+      <Encabezado titulo="Producto" volver={{ href: "/productos", texto: "Productos" }} />
+      <Suspense fallback={<Cargando />}>
         <Producto params={params} />
       </Suspense>
     </div>

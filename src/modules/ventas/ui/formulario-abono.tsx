@@ -9,6 +9,7 @@ import { accionAbonar } from "./acciones";
 import { nuevaClave } from "../../../shared/ui/clave";
 import { nombreDeMetodo } from "./metodos";
 import { Opciones } from "../../../shared/ui/opciones";
+import { botonSecundario, campo, subtitulo } from "../../../shared/ui/estilos";
 
 export function FormularioAbono({ ventaId, saldo }: { ventaId: string; saldo: string }) {
   const router = useRouter();
@@ -88,13 +89,13 @@ export function FormularioAbono({ ventaId, saldo }: { ventaId: string; saldo: st
 
   return (
     <form
-      className="flex flex-col gap-3 border-t border-foreground/15 pt-4 print:hidden"
+      className="flex flex-col gap-3 border-t border-linea pt-4 print:hidden"
       onSubmit={(evento) => {
         evento.preventDefault();
         abonar();
       }}
     >
-      <h2 className="font-medium">Registrar abono</h2>
+      <h2 className={subtitulo}>Registrar abono</h2>
       <Opciones
         etiqueta="Forma de pago del abono"
         opciones={nombreDeMetodo}
@@ -116,7 +117,7 @@ export function FormularioAbono({ ventaId, saldo }: { ventaId: string; saldo: st
             inputMode="decimal"
             autoComplete="off"
             required
-            className="h-12 w-full rounded-lg border border-foreground/25 bg-transparent px-3 text-base font-normal disabled:opacity-50"
+            className={campo}
           />
         </label>
         <button
@@ -127,7 +128,7 @@ export function FormularioAbono({ ventaId, saldo }: { ventaId: string; saldo: st
             setError(null);
             setRegistrado(null);
           }}
-          className="h-12 shrink-0 rounded-lg border border-foreground/25 px-3 text-sm font-medium disabled:opacity-50"
+          className={`${botonSecundario} shrink-0 text-sm`}
         >
           Todo el saldo
         </button>

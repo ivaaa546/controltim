@@ -5,6 +5,7 @@ import { useLayoutEffect, useState } from "react";
 import { Aviso, Boton, Campo } from "../../../shared/ui/formulario";
 import { Opciones } from "../../../shared/ui/opciones";
 import { accionAnularAbono, accionAnularVenta, type Anulacion } from "./acciones";
+import { botonSecundario } from "../../../shared/ui/estilos";
 
 type Props = {
   titulo: string;
@@ -57,7 +58,7 @@ function FormularioAnulacion({ titulo, advertencia, preguntaEfectivo, anular }: 
       <button
         type="button"
         onClick={() => setAbierto(true)}
-        className="h-11 rounded-lg border border-red-700/50 px-4 text-sm font-medium text-red-700 print:hidden dark:border-red-400/50 dark:text-red-400"
+        className="h-11 rounded-xl border border-error px-4 text-sm font-semibold text-error print:hidden"
       >
         {titulo}
       </button>
@@ -67,7 +68,7 @@ function FormularioAnulacion({ titulo, advertencia, preguntaEfectivo, anular }: 
   return (
     <form
       aria-label={titulo}
-      className="flex flex-col gap-3 rounded-lg border border-red-700/50 p-3 text-left print:hidden dark:border-red-400/50"
+      className="flex flex-col gap-3 rounded-xl border border-error p-3 text-left print:hidden"
       onSubmit={(evento) => {
         evento.preventDefault();
         confirmar();
@@ -84,7 +85,7 @@ function FormularioAnulacion({ titulo, advertencia, preguntaEfectivo, anular }: 
             onElegir={setEntrega}
             disabled={enviando}
           />
-          <p className="text-sm opacity-70">
+          <p className="text-sm text-apagado">
             Si lo entregas, sale de la caja abierta. Si el dinero nunca entró, elige No.
           </p>
         </div>
@@ -104,7 +105,7 @@ function FormularioAnulacion({ titulo, advertencia, preguntaEfectivo, anular }: 
           type="button"
           onClick={cerrar}
           disabled={enviando}
-          className="h-12 rounded-lg border border-foreground/25 px-2 font-medium disabled:opacity-50"
+          className={botonSecundario}
         >
           Cancelar
         </button>

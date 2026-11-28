@@ -4,6 +4,8 @@ import { Suspense } from "react";
 import { exigirMiembro } from "@/modules/usuarios/infrastructure/sesion";
 import { listarVentas } from "@/modules/ventas/infrastructure/consultas";
 import { verFecha } from "@/shared/ui/fecha";
+import { botonPrimario, fila, lista as estiloDeLista } from "@/shared/ui/estilos";
+import { Cargando, Encabezado, Insignia, SinDatos } from "@/shared/ui/pagina";
 
 export const metadata: Metadata = { title: "Ventas · ControlTim" };
 
@@ -13,36 +15,32 @@ async function Ventas() {
 
   return (
     <div className="flex flex-col gap-4">
-      <h1 className="font-medium">
-        {quien.rol === "admin" ? "Últimas ventas" : "Mis últimas ventas"}
-      </h1>
-      <Link
-        href="/ventas/nueva"
-        className="flex h-12 items-center justify-center rounded-lg bg-foreground px-4 font-medium text-background sm:self-start"
-      >
-        Nueva venta
-      </Link>
+      <Encabezado titulo={quien.rol === "admin" ? "Últimas ventas" : "Mis últimas ventas"}>
+        <Link href="/ventas/nueva" className={botonPrimario}>
+          + Nueva venta
+        </Link>
+      </Encabezado>
       {lista.length === 0 ? (
-        <p className="text-sm opacity-70">Aún no hay ventas.</p>
+        <SinDatos>Aún no hay ventas.</SinDatos>
       ) : (
-        <ul className="divide-y divide-foreground/15">
+        <ul className={estiloDeLista}>
           {lista.map((v) => (
             <li key={v.id}>
               <Link
                 href={`/ventas/${v.id}`}
-                className="flex items-center justify-between gap-3 py-3 hover:bg-foreground/5"
+                className={fila}
               >
                 <span className="min-w-0">
-                  <span className="block font-medium">
+                  <span className="flex items-center gap-2 font-medium">
                     Venta #{v.numero}
-                    {v.estado === "anulada" && " · Anulada"}
+                    {v.estado === "anulada" && <Insignia tono="error">Anulada</Insignia>}
                   </span>
-                  <span className="block truncate text-sm opacity-70">
+                  <span className="block truncate text-sm text-apagado">
                     {verFecha(v.creadoEn)} · {v.vendedor}
                   </span>
                 </span>
                 <span
-                  className={`shrink-0 font-medium tabular-nums ${v.estado === "anulada" ? "line-through opacity-60" : ""}`}
+                  className={`shrink-0 font-semibold tabular-nums ${v.estado === "anulada" ? "line-through opacity-60" : ""}`}
                 >
                   {v.total}
                 </span>
@@ -57,7 +55,7 @@ async function Ventas() {
 
 export default function PaginaVentas() {
   return (
-    <Suspense fallback={<p>Cargando…</p>}>
+    <Suspense fallback={<Cargando />}>
       <Ventas />
     </Suspense>
   );

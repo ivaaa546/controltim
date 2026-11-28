@@ -3,6 +3,7 @@
 import { unstable_rethrow } from "next/navigation";
 import { useLayoutEffect, useRef, useState } from "react";
 import { nuevaClave } from "../../../shared/ui/clave";
+import { botonSecundario } from "../../../shared/ui/estilos";
 import { Aviso, Boton, Campo } from "../../../shared/ui/formulario";
 import { Opciones } from "../../../shared/ui/opciones";
 import type { TipoDeMovimiento } from "../domain/caja";
@@ -118,23 +119,26 @@ export function FormularioMovimientoDeCaja({ turnoId }: { turnoId: string }) {
         valor={tipo}
         onElegir={setTipo}
         disabled={enviando}
+        variante="segmentos"
       />
-      <Campo
-        etiqueta="Monto"
-        value={monto}
-        onChange={escribir(setMonto)}
-        disabled={enviando}
-        inputMode="decimal"
-        autoComplete="off"
-      />
-      <Campo
-        etiqueta="Motivo"
-        value={motivo}
-        onChange={escribir(setMotivo)}
-        disabled={enviando}
-        maxLength={200}
-        autoComplete="off"
-      />
+      <div className="grid gap-3 sm:grid-cols-[9rem_minmax(0,1fr)]">
+        <Campo
+          etiqueta="Monto"
+          value={monto}
+          onChange={escribir(setMonto)}
+          disabled={enviando}
+          inputMode="decimal"
+          autoComplete="off"
+        />
+        <Campo
+          etiqueta="Motivo"
+          value={motivo}
+          onChange={escribir(setMotivo)}
+          disabled={enviando}
+          maxLength={200}
+          autoComplete="off"
+        />
+      </div>
       <Aviso error={error} exito={exito && "Movimiento registrado"} />
       <Boton disabled={enviando || !monto.trim() || !motivo.trim()} className="sm:self-start">
         {enviando
@@ -206,12 +210,12 @@ export function FormularioCierre({ turnoId }: { turnoId: string }) {
             type="button"
             disabled={enviando}
             onClick={() => setConfirmando(false)}
-            className="h-12 rounded-lg border border-foreground/25 px-4 font-medium disabled:opacity-50"
+            className={botonSecundario}
           >
             Cancelar
           </button>
         )}
-        <Boton disabled={enviando || !contado.trim()}>
+        <Boton disabled={enviando || !contado.trim()} className="flex-1">
           {enviando ? "Cerrando…" : confirmando ? "Confirmar cierre" : "Cerrar caja"}
         </Boton>
       </div>

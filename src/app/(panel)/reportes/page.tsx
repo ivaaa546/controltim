@@ -12,6 +12,7 @@ import { exigirAdmin } from "@/modules/usuarios/infrastructure/sesion";
 import { nombreDeMetodo } from "@/modules/ventas/ui/metodos";
 import { deCentavos, deMilesimas } from "@/shared/decimal";
 import { diaDeHoy, verDiaDeCalendario, zonaHoraria } from "@/shared/ui/fecha";
+import { Cargando, Encabezado } from "@/shared/ui/pagina";
 
 export const metadata: Metadata = { title: "Reportes · ControlTim" };
 
@@ -33,16 +34,18 @@ async function Reporte({ searchParams }: Pick<PageProps<"/reportes">, "searchPar
 
   return (
     <div className="flex flex-col gap-4">
-      <SelectorDePeriodo periodo={periodo} />
-      <header>
-        {/* En pantalla el nombre ya está arriba; en papel hace falta. */}
-        <p className="hidden font-semibold print:block">{negocio}</p>
-        <h1 className="text-lg font-medium">
-          {periodo.desde === periodo.hasta
+      {/* En pantalla el nombre ya está en el menú; en papel hace falta. */}
+      <p className="hidden font-semibold print:block">{negocio}</p>
+      <Encabezado
+        titulo={
+          periodo.desde === periodo.hasta
             ? `Reporte del ${verDiaDeCalendario(periodo.desde)}`
-            : `Reporte del ${verDiaDeCalendario(periodo.desde)} al ${verDiaDeCalendario(periodo.hasta)}`}
-        </h1>
-      </header>
+            : `Reporte del ${verDiaDeCalendario(periodo.desde)} al ${verDiaDeCalendario(periodo.hasta)}`
+        }
+      >
+        <BotonImprimir />
+      </Encabezado>
+      <SelectorDePeriodo periodo={periodo} />
 
       <div className="grid gap-x-8 gap-y-4 md:grid-cols-2">
         <Seccion titulo="Ventas">
@@ -55,7 +58,7 @@ async function Reporte({ searchParams }: Pick<PageProps<"/reportes">, "searchPar
                 : []),
             ]}
           />
-          <p className="text-sm opacity-70">
+          <p className="text-sm text-apagado">
             {ventas.cantidad} {ventas.cantidad === 1 ? "venta" : "ventas"}
             {ventas.anuladas > 0 &&
               ` · Anuladas, sin contar: ${ventas.anuladas} por ${deCentavos(ventas.totalAnulado)}`}
@@ -73,7 +76,7 @@ async function Reporte({ searchParams }: Pick<PageProps<"/reportes">, "searchPar
               },
             ]}
           />
-          <p className="text-sm opacity-70">
+          <p className="text-sm text-apagado">
             Lo recibido en estas fechas, con abonos de ventas anteriores. No resta gastos.
           </p>
         </Seccion>
@@ -87,10 +90,10 @@ async function Reporte({ searchParams }: Pick<PageProps<"/reportes">, "searchPar
             ]}
           />
           {productos.margen !== null && (
-            <p className="text-sm opacity-70">Margen: {productos.margen}% de lo vendido.</p>
+            <p className="text-sm text-apagado">Margen: {productos.margen}% de lo vendido.</p>
           )}
           {productos.sinCosto > 0 && (
-            <p className="text-sm text-amber-700 dark:text-amber-400 print:text-foreground">
+            <p className="rounded-lg bg-aviso-fondo p-2 text-sm text-aviso">
               Productos vendidos sin costo registrado: {productos.sinCosto}. La ganancia real es
               menor.
             </p>
@@ -99,23 +102,23 @@ async function Reporte({ searchParams }: Pick<PageProps<"/reportes">, "searchPar
 
         <Seccion titulo="Productos más vendidos">
           {productos.descuentos > 0 && (
-            <p className="text-sm opacity-70">Importes y ganancias antes de los descuentos.</p>
+            <p className="text-sm text-apagado">Importes y ganancias antes de los descuentos.</p>
           )}
           {productos.masVendidos.length === 0 ? (
-            <p className="text-sm opacity-70">Sin ventas en estas fechas.</p>
+            <p className="text-sm text-apagado">Sin ventas en estas fechas.</p>
           ) : (
-            <ol className="divide-y divide-foreground/15">
+            <ol className="divide-y divide-linea">
               {productos.masVendidos.slice(0, LIMITE).map((p, i) => (
                 <li key={i} className="flex justify-between gap-3 py-2 break-inside-avoid">
                   <div className="min-w-0">
                     <p className="break-words">{p.nombre}</p>
-                    <p className="text-sm opacity-70">
+                    <p className="text-sm text-apagado">
                       {verCantidad(deMilesimas(p.cantidad))} {p.unidad}
                     </p>
                   </div>
                   <div className="shrink-0 text-right">
                     <p className="font-medium tabular-nums">{deCentavos(p.vendido)}</p>
-                    <p className="text-sm tabular-nums opacity-70">
+                    <p className="text-sm tabular-nums text-apagado">
                       Ganancia {deCentavos(p.ganancia)}
                     </p>
                   </div>
@@ -124,7 +127,7 @@ async function Reporte({ searchParams }: Pick<PageProps<"/reportes">, "searchPar
             </ol>
           )}
           {productos.masVendidos.length > LIMITE && (
-            <p className="text-sm opacity-70">
+            <p className="text-sm text-apagado">
               Los {LIMITE} de mayor importe, de {productos.masVendidos.length} vendidos.
             </p>
           )}
@@ -137,22 +140,22 @@ async function Reporte({ searchParams }: Pick<PageProps<"/reportes">, "searchPar
               { nombre: "A precio de venta", monto: inventario.alPrecio },
             ]}
           />
-          <p className="text-sm opacity-70">Es lo que hay hoy: no cambia con las fechas.</p>
+          <p className="text-sm text-apagado">Es lo que hay hoy: no cambia con las fechas.</p>
         </Seccion>
 
         <Seccion titulo="Productos por agotarse">
           {inventario.porAgotarse.length === 0 ? (
-            <p className="text-sm opacity-70">Ninguno.</p>
+            <p className="text-sm text-apagado">Ninguno.</p>
           ) : (
-            <ul className="divide-y divide-foreground/15">
+            <ul className="divide-y divide-linea">
               {inventario.porAgotarse.slice(0, LIMITE).map((p) => (
                 <li key={p.id} className="break-inside-avoid">
                   <Link
                     href={`/productos/${p.id}`}
-                    className="flex justify-between gap-3 py-2 hover:bg-foreground/5"
+                    className="flex justify-between gap-3 py-2 hover:bg-resalte"
                   >
                     <span className="min-w-0 break-words">{p.nombre}</span>
-                    <span className="shrink-0 tabular-nums text-amber-700 dark:text-amber-400 print:text-foreground">
+                    <span className="shrink-0 font-semibold tabular-nums text-aviso">
                       {p.existencias <= 0
                         ? "Agotado"
                         : `${verCantidad(deMilesimas(p.existencias))} ${p.unidad}`}
@@ -163,24 +166,22 @@ async function Reporte({ searchParams }: Pick<PageProps<"/reportes">, "searchPar
             </ul>
           )}
           {inventario.porAgotarse.length > LIMITE && (
-            <p className="text-sm opacity-70">
+            <p className="text-sm text-apagado">
               Se muestran {LIMITE} de {inventario.porAgotarse.length}.{" "}
-              <Link href="/productos?bajos=1" className="underline print:hidden">
+              <Link href="/productos?bajos=1" className="font-semibold text-enlace underline print:hidden">
                 Ver productos
               </Link>
             </p>
           )}
         </Seccion>
       </div>
-
-      <BotonImprimir />
     </div>
   );
 }
 
 export default function PaginaReportes({ searchParams }: PageProps<"/reportes">) {
   return (
-    <Suspense fallback={<p>Cargando…</p>}>
+    <Suspense fallback={<Cargando />}>
       <Reporte searchParams={searchParams} />
     </Suspense>
   );

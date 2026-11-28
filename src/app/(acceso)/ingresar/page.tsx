@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { registroAbierto } from "@/modules/usuarios/infrastructure/registro";
 import { FormularioIngreso } from "@/modules/usuarios/ui/formulario-ingreso";
 import { correoActivado } from "@/shared/correo/enviar";
+import { enlace } from "@/shared/ui/estilos";
 
 export const metadata: Metadata = { title: "Ingresar · ControlTim" };
 
@@ -31,14 +32,14 @@ async function Enlaces() {
   return (
     <div className="flex flex-col gap-3 text-center text-sm">
       {correoActivado() && (
-        <Link href="/recuperar" className="font-medium underline">
+        <Link href="/recuperar" className={enlace}>
           ¿Olvidaste tu contraseña?
         </Link>
       )}
       {registroAbierto() && (
         <p>
           ¿Negocio nuevo?{" "}
-          <Link href="/registro" className="font-medium underline">
+          <Link href="/registro" className={enlace}>
             Crea tu cuenta
           </Link>
         </p>

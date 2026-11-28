@@ -1,11 +1,12 @@
 "use client";
+import { botonSecundario } from "../../../shared/ui/estilos";
 
 export function BotonImprimir() {
   return (
     <button
       type="button"
       onClick={() => window.print()}
-      className="h-12 rounded-lg border border-foreground/25 px-4 font-medium print:hidden sm:self-start"
+      className={`${botonSecundario} print:hidden`}
     >
       Imprimir
     </button>

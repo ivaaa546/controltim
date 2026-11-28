@@ -2,11 +2,11 @@
 
 import { clienteAuth } from "./cliente";
 
-export function BotonSalir() {
+export function BotonSalir({ className }: { className: string }) {
   return (
     <button
       type="button"
-      className="h-11 rounded-lg border border-foreground/25 px-4 text-sm font-medium"
+      className={className}
       onClick={async () => {
         const { error } = await clienteAuth.signOut();
         if (error) window.alert("No se pudo cerrar la sesión. Inténtalo de nuevo.");

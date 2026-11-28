@@ -1,9 +1,7 @@
 import Form from "next/form";
 import Link from "next/link";
 import { atajos, type Periodo } from "../domain/periodo";
-
-const campo =
-  "h-12 w-full min-w-0 rounded-lg border border-foreground/25 bg-transparent px-2 text-base font-normal";
+import { botonPrimario, campo } from "../../../shared/ui/estilos";
 
 /** El periodo va en la dirección: se puede volver atrás, recargar o guardar el enlace. */
 export function SelectorDePeriodo({ periodo }: { periodo: Periodo }) {
@@ -15,7 +13,7 @@ export function SelectorDePeriodo({ periodo }: { periodo: Periodo }) {
             key={clave}
             href={`/reportes?periodo=${clave}`}
             aria-current={periodo.clave === clave ? "page" : undefined}
-            className="flex h-11 items-center rounded-lg border border-foreground/25 px-3 text-sm font-medium aria-[current=page]:bg-foreground aria-[current=page]:text-background"
+            className="flex h-11 items-center rounded-xl border border-borde bg-superficie px-3 text-sm font-semibold aria-[current=page]:border-marca aria-[current=page]:bg-marca aria-[current=page]:text-sobre-marca"
           >
             {nombre}
           </Link>
@@ -35,12 +33,12 @@ export function SelectorDePeriodo({ periodo }: { periodo: Periodo }) {
           Hasta
           <input type="date" name="hasta" defaultValue={periodo.hasta} required className={campo} />
         </label>
-        <button className="h-12 shrink-0 rounded-lg bg-foreground px-4 font-medium text-background">
+        <button className={`${botonPrimario} shrink-0`}>
           Ver
         </button>
       </Form>
       {periodo.error && (
-        <p role="alert" className="text-sm text-red-700 dark:text-red-400">
+        <p role="alert" className="text-sm font-medium text-error">
           {periodo.error}
         </p>
       )}

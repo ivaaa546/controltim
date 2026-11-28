@@ -4,6 +4,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { FormularioRecuperar } from "@/modules/usuarios/ui/formulario-recuperar";
 import { correoActivado } from "@/shared/correo/enviar";
+import { enlace } from "@/shared/ui/estilos";
 
 export const metadata: Metadata = { title: "Recuperar contraseña · ControlTim" };
 
@@ -28,7 +29,7 @@ export default function PaginaRecuperar() {
         <Recuperar />
       </Suspense>
       <p className="text-center text-sm">
-        <Link href="/ingresar" className="font-medium underline">
+        <Link href="/ingresar" className={enlace}>
           Volver a ingresar
         </Link>
       </p>

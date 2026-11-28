@@ -1,34 +1,141 @@
 @import "tailwindcss";
 
+/* Colores de la aplicación: azul marino y amarillo. Los componentes usan solo estos nombres. */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  color-scheme: light;
+  --fondo: #f7f8fa;
+  --superficie: #ffffff;
+  --tinta: #14213d;
+  --apagado: #52607a;
+  --linea: #dfe3ec;
+  --borde: #c3cada;
+  --resalte: #edf0f6;
+  /* El amarillo es para rellenos, siempre con texto marino: sobre blanco no se lee. */
+  --marca: #fcc419;
+  --sobre-marca: #14213d;
+  --enlace: #1d3a6e;
+  /* Opción elegida o producto en la venta. */
+  --elegido: #fff4cc;
+  --elegido-borde: #14213d;
+  --exito: #14532d;
+  --exito-fondo: #dcf2e3;
+  /* Naranja, para que no se confunda con el amarillo de la marca. */
+  --aviso: #9a3412;
+  --aviso-fondo: #ffe4d6;
+  --error: #9f1d12;
+  --error-fondo: #fde9e7;
+  /* Tarjeta oscura para la cifra principal. */
+  --panel: #14213d;
+  --panel-tinta: #ffffff;
+  --panel-apagado: #c6cfe3;
+  --panel-linea: #2b3a5c;
+  /* Menú lateral y encabezado del celular: oscuros en ambos modos. */
+  --nav: #14213d;
+  --nav-tinta: #d9dfec;
+  --nav-apagado: #9aa7c4;
+  --nav-linea: #24345a;
+  /* Alto de la barra inferior del celular. */
+  --barra: calc(4rem + env(safe-area-inset-bottom));
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+@media (min-width: 48rem) {
+  :root {
+    --barra: 0px;
+  }
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+    color-scheme: dark;
+    --fondo: #0b1120;
+    --superficie: #131c31;
+    --tinta: #e8ecf6;
+    --apagado: #a5b0c8;
+    --linea: #243050;
+    --borde: #394769;
+    --resalte: #1b2742;
+    --enlace: #ffd65a;
+    --elegido: #2e2a14;
+    --elegido-borde: #fcc419;
+    --exito: #bbe8cb;
+    --exito-fondo: #153527;
+    --aviso: #ffb88a;
+    --aviso-fondo: #44210f;
+    --error: #ffaea5;
+    --error-fondo: #41191a;
+    --panel: #1b2845;
+    --nav: #070c18;
   }
 }
 
+@theme inline {
+  --color-fondo: var(--fondo);
+  --color-superficie: var(--superficie);
+  --color-tinta: var(--tinta);
+  --color-apagado: var(--apagado);
+  --color-linea: var(--linea);
+  --color-borde: var(--borde);
+  --color-resalte: var(--resalte);
+  --color-marca: var(--marca);
+  --color-sobre-marca: var(--sobre-marca);
+  --color-enlace: var(--enlace);
+  --color-exito: var(--exito);
+  --color-exito-fondo: var(--exito-fondo);
+  --color-elegido: var(--elegido);
+  --color-elegido-borde: var(--elegido-borde);
+  --color-aviso: var(--aviso);
+  --color-aviso-fondo: var(--aviso-fondo);
+  --color-error: var(--error);
+  --color-error-fondo: var(--error-fondo);
+  --color-panel: var(--panel);
+  --color-panel-tinta: var(--panel-tinta);
+  --color-panel-apagado: var(--panel-apagado);
+  --color-panel-linea: var(--panel-linea);
+  --color-nav: var(--nav);
+  --color-nav-tinta: var(--nav-tinta);
+  --color-nav-apagado: var(--nav-apagado);
+  --color-nav-linea: var(--nav-linea);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
 body {
-  background: var(--background);
-  color: var(--foreground);
+  background: var(--fondo);
+  color: var(--tinta);
   font-family: var(--font-sans), Arial, Helvetica, sans-serif;
+}
+
+/* El foco del teclado se ve en el color de la aplicación. */
+:focus-visible {
+  outline: 2px solid var(--enlace);
+  outline-offset: 1px;
+}
+
+/* Sobre el menú oscuro, el marino no se vería. */
+.bg-nav :focus-visible {
+  outline-color: var(--marca);
 }
 
 /* Al imprimir un comprobante, siempre texto oscuro sobre blanco. */
 @media print {
   :root {
-    --background: #ffffff;
-    --foreground: #000000;
+    color-scheme: light;
+    --fondo: #ffffff;
+    --superficie: #ffffff;
+    --tinta: #000000;
+    --apagado: #333333;
+    --linea: #cccccc;
+    --borde: #999999;
+    --exito: #000000;
+    --exito-fondo: #ffffff;
+    --aviso: #000000;
+    --aviso-fondo: #ffffff;
+    --error: #000000;
+    --error-fondo: #ffffff;
+    --panel: #ffffff;
+    --panel-tinta: #000000;
+    --panel-apagado: #333333;
+    --panel-linea: #cccccc;
+    --barra: 0px;
   }
 }

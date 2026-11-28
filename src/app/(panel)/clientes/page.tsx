@@ -7,6 +7,8 @@ import {
   listarClientes,
 } from "@/modules/clientes/infrastructure/repositorio";
 import { exigirMiembro } from "@/modules/usuarios/infrastructure/sesion";
+import { botonPrimario, campo, lista as estiloDeLista } from "@/shared/ui/estilos";
+import { Cargando, Encabezado, SinDatos } from "@/shared/ui/pagina";
 
 export const metadata: Metadata = { title: "Clientes · ControlTim" };
 
@@ -20,7 +22,11 @@ async function Clientes({ searchParams }: Pick<PageProps<"/clientes">, "searchPa
 
   return (
     <div className="flex flex-col gap-4">
-      <h1 className="font-medium">Clientes</h1>
+      <Encabezado titulo="Clientes">
+        <Link href="/clientes/nuevo" className={botonPrimario}>
+          + Nuevo cliente
+        </Link>
+      </Encabezado>
       {/* La clave reinicia el campo cuando cambia la búsqueda desde un enlace. */}
       <Form key={busqueda} action="/clientes" className="flex gap-2">
         <input
@@ -29,31 +35,24 @@ async function Clientes({ searchParams }: Pick<PageProps<"/clientes">, "searchPa
           defaultValue={busqueda}
           placeholder="Nombre, identificación o teléfono"
           aria-label="Buscar clientes"
-          className="h-12 min-w-0 flex-1 rounded-lg border border-foreground/25 bg-transparent px-3 text-base"
+          className={campo}
         />
-        <button className="h-12 rounded-lg bg-foreground px-4 font-medium text-background">
+        <button className={botonPrimario}>
           Buscar
         </button>
       </Form>
 
-      <Link
-        href="/clientes/nuevo"
-        className="flex h-12 items-center justify-center rounded-lg border border-foreground/25 px-4 font-medium sm:self-start"
-      >
-        Nuevo cliente
-      </Link>
-
       {lista.length === 0 ? (
-        <p className="text-sm opacity-70">
+        <SinDatos>
           {busqueda ? "No hay clientes que coincidan." : "Aún no hay clientes."}
-        </p>
+        </SinDatos>
       ) : (
-        <ul className="divide-y divide-foreground/15">
+        <ul className={estiloDeLista}>
           {lista.map((c) => (
             <li key={c.id}>
-              <Link href={`/clientes/${c.id}`} className="block py-3 hover:bg-foreground/5">
+              <Link href={`/clientes/${c.id}`} className="block px-4 py-3 hover:bg-resalte">
                 <span className="block font-medium break-words">{c.nombre}</span>
-                <span className="block text-sm break-words opacity-70">
+                <span className="block text-sm break-words text-apagado">
                   {[c.identificacionFiscal, c.telefono].filter(Boolean).join(" · ") ||
                     "Sin más datos"}
                 </span>
@@ -64,7 +63,7 @@ async function Clientes({ searchParams }: Pick<PageProps<"/clientes">, "searchPa
       )}
 
       {filas.length > LIMITE_DE_CLIENTES && (
-        <p className="text-sm opacity-70">
+        <p className="text-sm text-apagado">
           Se muestran los primeros {LIMITE_DE_CLIENTES}. Usa el buscador para encontrar otros.
         </p>
       )}
@@ -74,7 +73,7 @@ async function Clientes({ searchParams }: Pick<PageProps<"/clientes">, "searchPa
 
 export default function PaginaClientes({ searchParams }: PageProps<"/clientes">) {
   return (
-    <Suspense fallback={<p>Cargando…</p>}>
+    <Suspense fallback={<Cargando />}>
       <Clientes searchParams={searchParams} />
     </Suspense>
   );

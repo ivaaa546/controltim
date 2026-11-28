@@ -11,8 +11,8 @@ export function dibujarIcono(lado: number) {
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
-          background: "#0a0a0a",
-          color: "#ededed",
+          background: "#14213d",
+          color: "#fcc419",
           fontSize: lado * 0.4,
           letterSpacing: -lado * 0.02,
         }}

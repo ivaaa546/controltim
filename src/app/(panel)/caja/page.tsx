@@ -16,7 +16,9 @@ import {
 } from "@/modules/caja/ui/formularios";
 import { ListaDeMovimientos, ResumenDeCaja } from "@/modules/caja/ui/resumen";
 import { exigirMiembro } from "@/modules/usuarios/infrastructure/sesion";
+import { fila, subtitulo, tarjeta } from "@/shared/ui/estilos";
 import { verFecha } from "@/shared/ui/fecha";
+import { Cargando, Encabezado, EstadoDeCaja } from "@/shared/ui/pagina";
 
 export const metadata: Metadata = { title: "Caja · ControlTim" };
 
@@ -37,20 +39,19 @@ async function CajaAbierta({
 
   return (
     // La clave evita que un formulario conserve datos de otro turno.
-    <div key={turno.id} className="flex flex-col gap-8">
-      <p className="text-sm">
-        Abierta el {verFecha(turno.abiertoEn)} por {turno.abiertoPor} con {turno.fondoInicial}.
-      </p>
-      {totales && <ResumenDeCaja arqueo={totales.arqueo} />}
+    <div key={turno.id} className="contents">
+      <div className="flex min-w-0 flex-col gap-4 lg:row-span-2">
+        {totales && <ResumenDeCaja arqueo={totales.arqueo} />}
 
-      <section className="flex flex-col gap-3">
-        <h2 className="font-medium">Entrada o salida de efectivo</h2>
-        <FormularioMovimientoDeCaja turnoId={turno.id} />
-        <ListaDeMovimientos movimientos={movimientos} />
-      </section>
+        <section className={`${tarjeta} flex flex-col gap-3 p-4`}>
+          <h2 className={subtitulo}>Entrada o salida de efectivo</h2>
+          <FormularioMovimientoDeCaja turnoId={turno.id} />
+          <ListaDeMovimientos movimientos={movimientos} />
+        </section>
+      </div>
 
-      <section className="flex flex-col gap-3 border-t border-foreground/15 pt-4">
-        <h2 className="font-medium">Cerrar caja</h2>
+      <section className={`${tarjeta} flex min-w-0 flex-col gap-3 p-4`}>
+        <h2 className={subtitulo}>Cerrar caja</h2>
         <FormularioCierre turnoId={turno.id} />
       </section>
     </div>
@@ -61,14 +62,15 @@ async function CajaCerrada({ negocioId }: { negocioId: string }) {
   const ultimo = await ultimoCierre(negocioId);
 
   return (
-    <div className="flex flex-col gap-4">
-      <p role="status" className="text-sm">
+    <section className={`${tarjeta} flex min-w-0 flex-col gap-4 p-4 lg:row-span-2`}>
+      <h2 className={subtitulo}>Abrir caja</h2>
+      <p role="status" className="text-sm text-apagado">
         La caja está cerrada.
         {ultimo?.cerradoEn &&
           ` Último cierre: ${verFecha(ultimo.cerradoEn)} por ${ultimo.cerradoPor}, con ${ultimo.efectivoContado} contados.`}
       </p>
       <FormularioApertura />
-    </div>
+    </section>
   );
 }
 
@@ -77,25 +79,25 @@ async function Cierres({ negocioId }: { negocioId: string }) {
   if (cierres.length === 0) return null;
 
   return (
-    <section className="flex flex-col gap-2 border-t border-foreground/15 pt-4">
-      <h2 className="font-medium">Turnos anteriores</h2>
-      <ul className="divide-y divide-foreground/15">
+    <section className={`${tarjeta} min-w-0 overflow-hidden`}>
+      <h2 className={`${subtitulo} border-b border-linea px-4 py-3`}>Turnos anteriores</h2>
+      <ul className="divide-y divide-linea">
         {cierres.map((c) => {
           const diferencia = verDiferencia(c.efectivoContado!, c.efectivoEsperado!);
           return (
             <li key={c.id}>
               <Link
                 href={`/caja/${c.id}`}
-                className="flex items-center justify-between gap-3 py-3 hover:bg-foreground/5"
+                className={fila}
               >
                 <span className="min-w-0">
                   <span className="block font-medium">{verFecha(c.cerradoEn!)}</span>
-                  <span className="block truncate text-sm opacity-70">Cerró {c.cerradoPor}</span>
+                  <span className="block truncate text-sm text-apagado">Cerró {c.cerradoPor}</span>
                 </span>
                 <span className="shrink-0 text-right">
                   <span className="block font-medium tabular-nums">{c.efectivoContado}</span>
                   <span
-                    className={`block text-sm ${diferencia.cuadra ? "opacity-70" : "text-red-700 dark:text-red-400"}`}
+                    className={`block text-sm font-semibold ${diferencia.cuadra ? "text-exito" : "text-error"}`}
                   >
                     {diferencia.texto}
                   </span>
@@ -115,21 +117,31 @@ async function Caja() {
   const esAdmin = rol === "admin";
 
   return (
-    <div className="mx-auto flex max-w-md flex-col gap-6">
-      <h1 className="font-medium">Caja</h1>
-      {turno ? (
-        <CajaAbierta negocioId={negocioId} turno={turno} esAdmin={esAdmin} />
-      ) : (
-        <CajaCerrada negocioId={negocioId} />
-      )}
-      {esAdmin && <Cierres negocioId={negocioId} />}
+    <div className="flex flex-col gap-4">
+      <Encabezado
+        titulo="Caja"
+        detalle={
+          turno &&
+          `Abierta el ${verFecha(turno.abiertoEn)} por ${turno.abiertoPor} con ${turno.fondoInicial}.`
+        }
+      >
+        <EstadoDeCaja abierta={turno !== null} />
+      </Encabezado>
+      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        {turno ? (
+          <CajaAbierta negocioId={negocioId} turno={turno} esAdmin={esAdmin} />
+        ) : (
+          <CajaCerrada negocioId={negocioId} />
+        )}
+        {esAdmin && <Cierres negocioId={negocioId} />}
+      </div>
     </div>
   );
 }
 
 export default function PaginaCaja() {
   return (
-    <Suspense fallback={<p>Cargando…</p>}>
+    <Suspense fallback={<Cargando />}>
       <Caja />
     </Suspense>
   );

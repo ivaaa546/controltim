@@ -19,6 +19,7 @@ export async function GET(peticion: NextRequest) {
       unidad: p.unidad,
       precio: p.precio,
       existencias: p.existencias,
+      stockMinimo: p.stockMinimo,
     })),
     { headers: { "Cache-Control": "no-store" } },
   );

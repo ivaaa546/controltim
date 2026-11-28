@@ -4,6 +4,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { registroAbierto } from "@/modules/usuarios/infrastructure/registro";
 import { FormularioRegistro } from "@/modules/usuarios/ui/formulario-registro";
+import { enlace } from "@/shared/ui/estilos";
 
 export const metadata: Metadata = { title: "Crear cuenta · ControlTim" };
 
@@ -25,7 +26,7 @@ export default function PaginaRegistro() {
       </Suspense>
       <p className="text-center text-sm">
         ¿Ya tienes cuenta?{" "}
-        <Link href="/ingresar" className="font-medium underline">
+        <Link href="/ingresar" className={enlace}>
           Ingresa
         </Link>
       </p>

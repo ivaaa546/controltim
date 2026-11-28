@@ -4,6 +4,7 @@ import { useActionState, useLayoutEffect, useState } from "react";
 import { Aviso, Boton, Campo } from "../../../shared/ui/formulario";
 import { LARGO_MINIMO } from "../domain/clave";
 import { accionRestablecerClave, type Resultado } from "./acciones";
+import { botonSecundario, enlace } from "../../../shared/ui/estilos";
 
 type Props = { miembroId: string; nombre: string };
 
@@ -37,7 +38,7 @@ function Formulario({ miembroId, nombre, cerrar }: Props & { cerrar: () => void 
           type="button"
           onClick={cerrar}
           disabled={enviando}
-          className="h-12 rounded-lg border border-foreground/25 px-4 font-medium disabled:opacity-50"
+          className={botonSecundario}
         >
           {estado.correcto ? "Cerrar" : "Cancelar"}
         </button>
@@ -61,7 +62,7 @@ export function RestablecerClave(props: Props) {
       <button
         type="button"
         onClick={() => setAbierto(true)}
-        className="self-start py-2 text-sm font-medium underline"
+        className={`${enlace} self-start py-2 text-sm`}
       >
         Cambiar contraseña
       </button>

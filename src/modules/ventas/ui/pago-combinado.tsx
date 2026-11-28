@@ -1,6 +1,7 @@
 "use client";
 
 import { deCentavos } from "../../../shared/decimal";
+import { botonSecundario, campo } from "../../../shared/ui/estilos";
 import type { MetodoPago } from "../domain/venta";
 import { restante, type MontosPorMetodo } from "./carrito";
 import { nombreDeMetodo } from "./metodos";
@@ -27,7 +28,7 @@ export function PagoCombinado({ total, montos, onCambiar, disabled }: Props) {
               onChange={(e) => onCambiar({ ...montos, [metodo]: e.target.value })}
               inputMode="decimal"
               autoComplete="off"
-              className="h-12 w-full min-w-0 rounded-lg border border-foreground/25 bg-transparent px-3 text-base disabled:opacity-50"
+              className={campo}
             />
           </label>
           <button
@@ -37,7 +38,7 @@ export function PagoCombinado({ total, montos, onCambiar, disabled }: Props) {
               onCambiar({ ...montos, [metodo]: deCentavos(restante(total, montos, metodo)) })
             }
             aria-label={`Poner el resto en ${nombre}`}
-            className="h-12 shrink-0 rounded-lg border border-foreground/25 px-3 text-sm font-medium disabled:opacity-50"
+            className={`${botonSecundario} shrink-0 text-sm`}
           >
             Resto
           </button>
